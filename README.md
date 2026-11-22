@@ -13,6 +13,8 @@ A growing collection of focused utilities by Quiriën Maduro. Each tool has its 
 | Outlook AQS · Offline Cheatsheet | Browse, filter, and build Outlook search queries. | Microsoft 365 | [Instructions and source](tools/outlook-aqs-cheatsheet/) |
 | Post Polish | Format posts for LinkedIn and Viva Engage, then copy them ready to paste. | Writing | [Instructions and source](tools/post-polish/) |
 | URL Polish | Encode, decode, format links, and build text-highlight URLs. | Utilities | [Instructions and source](tools/url-polish/) |
+| Maak 24 / Make 24 | Combine four numbers to make 24, alone or with players or teams. | Learning & games | [Instructions and source](tools/maak-24/) |
+| Note Studio | Practise reading music notes and play short note sequences. | Music & learning | [Instructions and source](tools/note-studio/) |
 
 ## Use in your browser — no download
 
@@ -29,6 +31,8 @@ Alternatively, add `https://htmlpreview.github.io/?` before the GitHub file URL.
 - [Open Outlook AQS · Offline Cheatsheet](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/outlook-aqs-cheatsheet/index.html)
 - [Open Post Polish](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/post-polish/index.html)
 - [Open URL Polish](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/url-polish/index.html)
+- [Open Maak 24 / Make 24](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/maak-24/index.html)
+- [Open Note Studio](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/note-studio/index.html)
 
 HTML Preview is a third-party service and requires an internet connection to load the tool. For fully offline use, download the HTML file as described below.
 
@@ -38,7 +42,7 @@ Download this repository using **Code → Download ZIP**, extract it, and open t
 
 ## Collection status
 
-This public collection includes Flash Speed Reader, Private Image Resizer, the Outlook AQS cheatsheet, Post Polish, and URL Polish. Additional tools will be added after review.
+This public collection includes Flash Speed Reader, Private Image Resizer, the Outlook AQS cheatsheet, Post Polish, URL Polish, Maak 24, and Note Studio. Additional tools will be added after review.
 
 ## License
 
