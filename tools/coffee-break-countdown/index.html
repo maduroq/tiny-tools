@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>Coffee Break Countdown</title>
+  <style>
+    :root {
+      --ink: #17354a;
+      --muted: #587183;
+      --accent: #0b78a5;
+      --accent-dark: #075a7d;
+      --paper: rgba(255, 255, 255, 0.78);
+      --shadow: rgba(25, 62, 82, 0.17);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+    }
+
+    body {
+      min-height: 100svh;
+      overflow-x: hidden;
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 50% 40%, rgba(255,255,255,.98) 0 17rem, rgba(255,255,255,.68) 34rem, transparent 51rem),
+        linear-gradient(145deg, #edf8fb 0%, #f9fbf7 52%, #e5f3f7 100%);
+    }
+
+    button, input { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+
+    .app {
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: clamp(1rem, 3vw, 2.5rem);
+      isolation: isolate;
+    }
+
+    .view {
+      width: min(100%, 64rem);
+      min-height: min(43rem, calc(100svh - 3rem));
+      display: grid;
+      place-items: center;
+      text-align: center;
+    }
+
+    .setup {
+      width: min(100%, 38rem);
+      padding: clamp(2rem, 6vw, 4rem);
+      border: 1px solid rgba(255,255,255,.9);
+      border-radius: 2.25rem;
+      background: var(--paper);
+      box-shadow: 0 1.8rem 5rem var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .setup-mark {
+      width: 5rem;
+      height: 5rem;
+      margin: 0 auto 1.35rem;
+      color: var(--accent);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 6vw, 4.6rem);
+      line-height: .98;
+      letter-spacing: -.055em;
+    }
+
+    .setup h1 { font-size: clamp(2.25rem, 7vw, 4rem); }
+
+    .lead {
+      margin: 1.1rem auto 2rem;
+      max-width: 30rem;
+      color: var(--muted);
+      font-size: clamp(1rem, 2.5vw, 1.2rem);
+      line-height: 1.55;
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: .75rem;
+      margin-bottom: 1rem;
+    }
+
+    .preset,
+    .secondary,
+    .icon-button {
+      border: 1px solid rgba(11, 120, 165, .18);
+      color: var(--accent-dark);
+      background: rgba(255,255,255,.78);
+      cursor: pointer;
+      transition: transform .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+
+    .preset {
+      min-height: 3.5rem;
+      border-radius: 1rem;
+      font-weight: 750;
+    }
+
+    .preset:hover,
+    .secondary:hover,
+    .icon-button:hover {
+      transform: translateY(-2px);
+      border-color: rgba(11,120,165,.42);
+      box-shadow: 0 .6rem 1.5rem rgba(29, 97, 125, .12);
+    }
+
+    .custom-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: .75rem;
+    }
+
+    .minutes-wrap {
+      position: relative;
+    }
+
+    #minutes {
+      width: 100%;
+      min-height: 3.65rem;
+      padding: 0 5.2rem 0 1.15rem;
+      border: 1px solid rgba(23,53,74,.18);
+      border-radius: 1rem;
+      outline: none;
+      color: var(--ink);
+      background: rgba(255,255,255,.9);
+      font-weight: 720;
+    }
+
+    #minutes:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 .25rem rgba(11,120,165,.12);
+    }
+
+    .unit {
+      position: absolute;
+      top: 50%;
+      right: 1.1rem;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .primary {
+      min-height: 3.65rem;
+      padding: 0 1.45rem;
+      border: 0;
+      border-radius: 1rem;
+      color: white;
+      background: linear-gradient(135deg, #0c83b3, #075f86);
+      box-shadow: 0 .8rem 2rem rgba(8, 104, 144, .24);
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+
+    .primary:hover { transform: translateY(-2px); box-shadow: 0 1rem 2.4rem rgba(8, 104, 144, .3); }
+    .primary:active, .preset:active, .secondary:active, .icon-button:active { transform: translateY(0); }
+
+    .link-hint {
+      margin: 1.35rem 0 0;
+      color: #6b7f8d;
+      font-size: .82rem;
+      line-height: 1.45;
+    }
+
+    code {
+      padding: .15rem .4rem;
+      border-radius: .35rem;
+      color: #31586f;
+      background: rgba(11,120,165,.08);
+    }
+
+    .timer-view {
+      width: min(100%, 60rem);
+      position: relative;
+      grid-template-rows: auto 1fr auto;
+      gap: .6rem;
+      padding: clamp(1rem, 3vw, 2rem);
+    }
+
+    .timer-view[hidden], .setup[hidden] { display: none; }
+
+    .timer-header {
+      min-height: 3rem;
+      display: grid;
+      place-items: center;
+      align-content: center;
+    }
+
+    .eyebrow {
+      margin: 0 0 .25rem;
+      color: var(--accent);
+      font-size: clamp(.76rem, 1.7vw, .92rem);
+      font-weight: 850;
+      letter-spacing: .19em;
+      text-transform: uppercase;
+    }
+
+    .timer-header h1 { font-size: clamp(1.7rem, 4vw, 3rem); }
+
+    .stage {
+      min-height: 25rem;
+      position: relative;
+      display: grid;
+      place-items: center;
+      filter: drop-shadow(0 2.2rem 1.6rem rgba(31,64,79,.13));
+    }
+
+    .cup-art {
+      width: min(85vw, 29rem);
+      height: auto;
+      overflow: visible;
+    }
+
+    .coffee-fill {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      transform: scaleY(var(--fill, 1));
+      transition: transform .8s linear, fill 1s linear;
+      fill: var(--coffee, #56311f);
+    }
+
+    .coffee-shine { opacity: calc(.5 * var(--fill, 1)); }
+
+    #coffeeSurface {
+      transition: cy .8s linear, ry .8s linear, opacity .8s linear, fill 1s linear;
+    }
+
+    .steam {
+      opacity: var(--steam-opacity, 1);
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: drift 3.1s ease-in-out infinite;
+      transition: opacity 1.2s linear;
+    }
+
+    .steam.s2 { animation-delay: -1.2s; animation-duration: 3.7s; }
+    .steam.s3 { animation-delay: -.5s; animation-duration: 3.35s; }
+
+    @keyframes drift {
+      0%, 100% { transform: translateY(7px) translateX(-2px) scale(.96); }
+      50% { transform: translateY(-7px) translateX(4px) scale(1.04); }
+    }
+
+    .readout {
+      position: absolute;
+      top: 52%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 72%;
+      color: var(--readout-color, #f9fbfc);
+      text-shadow: var(--readout-shadow, 0 .15rem .5rem rgba(0,0,0,.28));
+      transition: color .45s ease, text-shadow .45s ease;
+      pointer-events: none;
+    }
+
+    #timeDisplay {
+      display: block;
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(3.3rem, 13vw, 7.8rem);
+      font-weight: 830;
+      line-height: .9;
+      letter-spacing: -.065em;
+    }
+
+    #statusText {
+      display: block;
+      margin-top: .75rem;
+      font-size: clamp(.85rem, 2vw, 1.05rem);
+      font-weight: 760;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      opacity: .88;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: .7rem;
+      min-height: 3rem;
+    }
+
+    .secondary, .icon-button {
+      min-height: 3rem;
+      padding: 0 1.15rem;
+      border-radius: 999px;
+      font-weight: 760;
+    }
+
+    .icon-button {
+      width: 3rem;
+      padding: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .icon-button svg { width: 1.2rem; height: 1.2rem; }
+
+    .done .coffee-fill { transition: transform 1s ease, fill 1s ease; }
+    .done .readout { color: var(--ink); text-shadow: 0 .1rem .35rem rgba(255,255,255,.8); }
+    .done .cup-art { animation: celebrate .7s ease-out 1; }
+
+    @keyframes celebrate {
+      0%,100% { transform: rotate(0deg) scale(1); }
+      30% { transform: rotate(-2deg) scale(1.025); }
+      65% { transform: rotate(2deg) scale(1.025); }
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    :focus-visible { outline: .2rem solid #0b78a5; outline-offset: .2rem; }
+
+    @media (max-width: 520px) {
+      .custom-row { grid-template-columns: 1fr; }
+      .setup { border-radius: 1.6rem; }
+      .stage { min-height: 23rem; }
+      .timer-view { padding-inline: 0; }
+      .readout { top: 53%; }
+    }
+
+    @media (max-height: 650px) and (orientation: landscape) {
+      .timer-view { grid-template-columns: 1fr 1.2fr; grid-template-rows: 1fr auto; align-items: center; }
+      .timer-header { justify-items: end; text-align: right; }
+      .stage { min-height: 20rem; grid-row: 1 / 3; grid-column: 2; }
+      .controls { grid-column: 1; justify-content: flex-end; }
+      .cup-art { width: min(45vw, 23rem); }
+      .readout { left: 72.7%; width: 35%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="view setup" id="setupView" aria-labelledby="setupTitle">
+      <div>
+        <svg class="setup-mark" viewBox="0 0 96 96" aria-hidden="true">
+          <path d="M26 33h43v29c0 12-9 21-21 21h-1c-12 0-21-9-21-21V33Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/>
+          <path d="M69 42h7c9 0 14 6 14 14s-6 14-16 14h-6" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+          <path d="M38 24c-5-6 5-8 0-15M52 24c-5-6 5-8 0-15" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+        <h1 id="setupTitle">Coffee break</h1>
+        <p class="lead">Set a countdown. Watch the coffee cool and the cup empty as your break passes.</p>
+
+        <div class="presets" aria-label="Quick durations">
+          <button class="preset" type="button" data-minutes="5">5 min</button>
+          <button class="preset" type="button" data-minutes="10">10 min</button>
+          <button class="preset" type="button" data-minutes="15">15 min</button>
+        </div>
+
+        <form id="timerForm" class="custom-row">
+          <label class="minutes-wrap">
+            <span class="sr-only">Duration in minutes</span>
+            <input id="minutes" name="minutes" type="number" min="1" max="180" step="1" inputmode="numeric" value="10" required />
+            <span class="unit">minutes</span>
+          </label>
+          <button class="primary" type="submit">Start break</button>
+        </form>
+
+        <p class="link-hint">Slide-deck shortcut: add <code>?minutes=10</code> to the file link for an immediate 10-minute countdown.</p>
+      </div>
+    </section>
+
+    <section class="view timer-view" id="timerView" aria-labelledby="timerTitle" hidden>
+      <header class="timer-header">
+        <p class="eyebrow" id="eyebrow">Coffee break</p>
+        <h1 id="timerTitle">Take a moment</h1>
+      </header>
+
+      <div class="stage" id="stage">
+        <svg class="cup-art" viewBox="0 0 520 520" role="img" aria-labelledby="cupTitle cupDesc">
+          <title id="cupTitle">A cup of coffee</title>
+          <desc id="cupDesc">The coffee level falls and the steam fades as the countdown progresses.</desc>
+          <defs>
+            <linearGradient id="cupBody" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffffff"/>
+              <stop offset=".55" stop-color="#eef7f8"/>
+              <stop offset="1" stop-color="#cfE4e8"/>
+            </linearGradient>
+            <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#d7e9ed"/>
+              <stop offset="1" stop-color="#ffffff"/>
+            </linearGradient>
+            <clipPath id="coffeeClip">
+              <ellipse cx="245" cy="195" rx="132" ry="40"/>
+              <rect x="113" y="195" width="264" height="188"/>
+              <ellipse cx="245" cy="383" rx="132" ry="40"/>
+            </clipPath>
+            <filter id="softShadow" x="-30%" y="-30%" width="160%" height="180%">
+              <feDropShadow dx="0" dy="18" stdDeviation="15" flood-color="#1d5365" flood-opacity=".2"/>
+            </filter>
+          </defs>
+
+          <ellipse cx="258" cy="433" rx="172" ry="27" fill="#6d96a4" opacity=".16"/>
+
+          <g class="steam" aria-hidden="true">
+            <path d="M198 137c-19-20 19-32 0-57-13-17 7-30 12-40" fill="none" stroke="#a7cdd3" stroke-width="12" stroke-linecap="round" opacity=".8"/>
+          </g>
+          <g class="steam s2" aria-hidden="true">
+            <path d="M247 129c-18-19 16-31 0-53-13-18 8-30 11-45" fill="none" stroke="#84bac4" stroke-width="13" stroke-linecap="round" opacity=".9"/>
+          </g>
+          <g class="steam s3" aria-hidden="true">
+            <path d="M298 139c-20-21 17-33 0-56-12-17 8-29 12-41" fill="none" stroke="#aed2d7" stroke-width="11" stroke-linecap="round" opacity=".78"/>
+          </g>
+
+          <g filter="url(#softShadow)">
+            <path d="M365 221h33c43 0 75 28 75 68 0 43-31 74-82 74h-31" fill="none" stroke="#dcecee" stroke-width="52" stroke-linecap="round"/>
+            <path d="M369 236h27c31 0 51 20 51 52 0 31-20 50-55 50h-28" fill="none" stroke="#ffffff" stroke-width="20" stroke-linecap="round"/>
+            <path d="M103 185h284l-15 169c-4 47-45 83-95 83h-64c-50 0-91-36-95-83L103 185Z" fill="url(#cupBody)" stroke="#d7e7ea" stroke-width="5" stroke-linejoin="round"/>
+
+            <g clip-path="url(#coffeeClip)">
+              <rect class="coffee-fill" id="coffeeFill" x="111" y="188" width="268" height="211" rx="15"/>
+              <path class="coffee-shine" d="M135 223c52-31 164-36 218-2" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" opacity=".12"/>
+            </g>
+
+            <ellipse cx="245" cy="190" rx="143" ry="48" fill="url(#rim)" stroke="#d6e8eb" stroke-width="5"/>
+            <ellipse cx="245" cy="190" rx="130" ry="36" fill="#56311f" id="coffeeSurface"/>
+            <ellipse cx="221" cy="180" rx="62" ry="12" fill="#a97750" opacity=".19"/>
+            <path d="M119 201 132 350c4 39 38 69 80 69h65c42 0 76-30 80-69l13-149" fill="none" stroke="rgba(255,255,255,.62)" stroke-width="11" stroke-linecap="round"/>
+          </g>
+        </svg>
+
+        <div class="readout" aria-live="polite" aria-atomic="true">
+          <span id="timeDisplay">10:00</span>
+          <span id="statusText">Coffee is hot</span>
+        </div>
+      </div>
+
+      <nav class="controls" aria-label="Timer controls">
+        <button class="secondary" id="pauseButton" type="button">Pause</button>
+        <button class="secondary" id="addButton" type="button">+1 minute</button>
+        <button class="secondary" id="resetButton" type="button">New timer</button>
+        <button class="icon-button" id="fullscreenButton" type="button" aria-label="Enter full screen" title="Full screen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </nav>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const setupView = document.getElementById('setupView');
+      const timerView = document.getElementById('timerView');
+      const timerForm = document.getElementById('timerForm');
+      const minutesInput = document.getElementById('minutes');
+      const timeDisplay = document.getElementById('timeDisplay');
+      const statusText = document.getElementById('statusText');
+      const timerTitle = document.getElementById('timerTitle');
+      const eyebrow = document.getElementById('eyebrow');
+      const stage = document.getElementById('stage');
+      const pauseButton = document.getElementById('pauseButton');
+      const addButton = document.getElementById('addButton');
+      const resetButton = document.getElementById('resetButton');
+      const fullscreenButton = document.getElementById('fullscreenButton');
+      const coffeeSurface = document.getElementById('coffeeSurface');
+
+      let totalMs = 10 * 60 * 1000;
+      let remainingMs = totalMs;
+      let endAt = 0;
+      let paused = false;
+      let finished = false;
+      let animationFrame = 0;
+      let lastAnnouncedMinute = null;
+
+      function clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value));
+      }
+
+      function validMinutes(value) {
+        const n = Number(value);
+        return Number.isFinite(n) ? clamp(Math.round(n), 1, 180) : 10;
+      }
+
+      function formatTime(ms) {
+        const seconds = Math.max(0, Math.ceil(ms / 1000));
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function setVisuals(progress) {
+        const p = clamp(progress, 0, 1);
+        const fill = Math.max(.035, 1 - p);
+        const steam = Math.max(0, 1 - (p * 1.35));
+        const warmHue = 24;
+        const coolHue = 15;
+        const hue = warmHue + ((coolHue - warmHue) * p);
+        const lightness = 23 + (p * 6);
+        const coffeeColor = `hsl(${hue} 48% ${lightness}%)`;
+
+        timerView.style.setProperty('--fill', fill.toFixed(4));
+        timerView.style.setProperty('--steam-opacity', steam.toFixed(3));
+        timerView.style.setProperty('--coffee', coffeeColor);
+        timerView.style.setProperty('--readout-color', p < .46 ? '#f9fbfc' : '#17354a');
+        timerView.style.setProperty('--readout-shadow', p < .46 ? '0 .15rem .5rem rgba(0,0,0,.28)' : '0 .1rem .35rem rgba(255,255,255,.72)');
+        coffeeSurface.setAttribute('fill', coffeeColor);
+        coffeeSurface.setAttribute('cy', String(190 + (p * 184)));
+        coffeeSurface.setAttribute('ry', String(36 - (p * 14)));
+        coffeeSurface.style.opacity = String(Math.max(0, 1 - (p * 1.03)));
+
+        if (finished) {
+          statusText.textContent = 'Break is over';
+          timerTitle.textContent = 'Back refreshed';
+          eyebrow.textContent = 'Time is up';
+        } else if (paused) {
+          statusText.textContent = 'Timer paused';
+        } else if (p < .28) {
+          statusText.textContent = 'Coffee is hot';
+        } else if (p < .68) {
+          statusText.textContent = 'Cooling down';
+        } else {
+          statusText.textContent = 'Last sips';
+        }
+      }
+
+      function announceMinute(ms) {
+        const minute = Math.ceil(ms / 60000);
+        if (minute !== lastAnnouncedMinute) {
+          timeDisplay.setAttribute('aria-label', `${minute} minute${minute === 1 ? '' : 's'} remaining`);
+          lastAnnouncedMinute = minute;
+        }
+      }
+
+      function tick(now) {
+        if (!paused && !finished) {
+          remainingMs = Math.max(0, endAt - now);
+          if (remainingMs <= 0) finish();
+        }
+
+        const progress = totalMs ? 1 - (remainingMs / totalMs) : 1;
+        timeDisplay.textContent = formatTime(remainingMs);
+        document.title = `${formatTime(remainingMs)} · Coffee Break`;
+        setVisuals(progress);
+        announceMinute(remainingMs);
+
+        if (!finished) animationFrame = requestAnimationFrame(tick);
+      }
+
+      function start(minutes) {
+        const duration = validMinutes(minutes);
+        totalMs = duration * 60 * 1000;
+        remainingMs = totalMs;
+        endAt = performance.now() + remainingMs;
+        paused = false;
+        finished = false;
+        lastAnnouncedMinute = null;
+        timerView.classList.remove('done');
+        setupView.hidden = true;
+        timerView.hidden = false;
+        pauseButton.textContent = 'Pause';
+        timerTitle.textContent = 'Take a moment';
+        eyebrow.textContent = 'Coffee break';
+        cancelAnimationFrame(animationFrame);
+        updateUrl(duration);
+        animationFrame = requestAnimationFrame(tick);
+      }
+
+      function updateUrl(minutes) {
+        try {
+          const url = new URL(location.href);
+          url.searchParams.set('minutes', String(minutes));
+          url.searchParams.delete('duration');
+          history.replaceState(null, '', url);
+        } catch (_) { /* Local file restrictions do not affect the timer. */ }
+      }
+
+      function togglePause() {
+        if (finished) return;
+        paused = !paused;
+        if (paused) {
+          remainingMs = Math.max(0, endAt - performance.now());
+          pauseButton.textContent = 'Resume';
+        } else {
+          endAt = performance.now() + remainingMs;
+          pauseButton.textContent = 'Pause';
+        }
+        setVisuals(1 - (remainingMs / totalMs));
+      }
+
+      function addMinute() {
+        if (finished) {
+          totalMs = 60000;
+          remainingMs = 60000;
+          finished = false;
+          paused = false;
+          timerView.classList.remove('done');
+          pauseButton.textContent = 'Pause';
+          cancelAnimationFrame(animationFrame);
+        } else {
+          totalMs += 60000;
+          remainingMs += 60000;
+        }
+        endAt = performance.now() + remainingMs;
+        animationFrame = requestAnimationFrame(tick);
+      }
+
+      function finish() {
+        remainingMs = 0;
+        finished = true;
+        paused = false;
+        timerView.classList.add('done');
+        playChime();
+      }
+
+      function playChime() {
+        try {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContext) return;
+          const ctx = new AudioContext();
+          const now = ctx.currentTime;
+          [523.25, 659.25, 783.99].forEach((frequency, index) => {
+            const oscillator = ctx.createOscillator();
+            const gain = ctx.createGain();
+            oscillator.type = 'sine';
+            oscillator.frequency.value = frequency;
+            gain.gain.setValueAtTime(0, now + index * .13);
+            gain.gain.linearRampToValueAtTime(.11, now + index * .13 + .025);
+            gain.gain.exponentialRampToValueAtTime(.001, now + index * .13 + .62);
+            oscillator.connect(gain).connect(ctx.destination);
+            oscillator.start(now + index * .13);
+            oscillator.stop(now + index * .13 + .65);
+          });
+          setTimeout(() => ctx.close(), 1400);
+        } catch (_) { /* Timer completion remains visible without audio. */ }
+      }
+
+      function showSetup() {
+        cancelAnimationFrame(animationFrame);
+        setupView.hidden = false;
+        timerView.hidden = true;
+        document.title = 'Coffee Break Countdown';
+        try {
+          const url = new URL(location.href);
+          url.searchParams.delete('minutes');
+          url.searchParams.delete('duration');
+          url.searchParams.delete('autostart');
+          history.replaceState(null, '', url);
+        } catch (_) { /* No-op. */ }
+        minutesInput.focus();
+      }
+
+      timerForm.addEventListener('submit', event => {
+        event.preventDefault();
+        start(minutesInput.value);
+      });
+
+      document.querySelectorAll('[data-minutes]').forEach(button => {
+        button.addEventListener('click', () => start(button.dataset.minutes));
+      });
+
+      pauseButton.addEventListener('click', togglePause);
+      addButton.addEventListener('click', addMinute);
+      resetButton.addEventListener('click', showSetup);
+
+      fullscreenButton.addEventListener('click', async () => {
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+            fullscreenButton.setAttribute('aria-label', 'Exit full screen');
+            fullscreenButton.title = 'Exit full screen';
+          } else {
+            await document.exitFullscreen();
+          }
+        } catch (_) { /* Fullscreen may be blocked by browser policy. */ }
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement) {
+          fullscreenButton.setAttribute('aria-label', 'Enter full screen');
+          fullscreenButton.title = 'Full screen';
+        }
+      });
+
+      document.addEventListener('keydown', event => {
+        if (timerView.hidden) return;
+        if (event.code === 'Space') {
+          event.preventDefault();
+          togglePause();
+        } else if (event.key.toLowerCase() === 'f') {
+          fullscreenButton.click();
+        } else if (event.key === 'Escape' && !document.fullscreenElement) {
+          showSetup();
+        }
+      });
+
+      const params = new URLSearchParams(location.search);
+      const requested = params.get('minutes') ?? params.get('duration');
+      if (requested !== null && requested !== '') {
+        minutesInput.value = validMinutes(requested);
+        start(requested);
+      }
+    })();
+  </script>
+</body>
+</html>

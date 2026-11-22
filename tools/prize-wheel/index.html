@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prize draw</title>
+<script>
+try { var t = (JSON.parse(localStorage.getItem("proact-prize-wheel-v1") || "{}").settings || {}).theme;
+  if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch(e) {}
+</script>
+<style>
+:root{
+  --red:#E31937; --red-dark:#BE1530; --grey:#282727; --blue:#3B6E8F; --green:#008675; --yellow:#F2A900;
+  --seg-dark:#282727; --rim:#282727; --bg:#EAE9E9; --surface:#FFFFFF; --ink:#282727; --muted:#535352; --line:#D4D4D4; --soft:#F4F4F4;
+  --font:"Raleway","Avenir Next LT Pro","Avenir Next","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#1A1919; --surface:#242323; --ink:#EAE9E9; --muted:#AAA9A9; --line:#3A3939; --soft:#2E2D2D; --seg-dark:#535352; --rim:#7E7E7E; color-scheme:dark; }
+}
+:root[data-theme="dark"]{ --bg:#1A1919; --surface:#242323; --ink:#EAE9E9; --muted:#AAA9A9; --line:#3A3939; --soft:#2E2D2D; --seg-dark:#535352; --rim:#7E7E7E; color-scheme:dark; }
+.theme-btn{display:inline-flex;align-items:center;gap:8px}
+.theme-btn svg{width:16px;height:16px;flex:none}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;min-height:100vh}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+/* Header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 24px 0;max-width:1440px;margin:0 auto;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:18px;min-width:0}
+.brand img{height:34px;width:auto;max-width:180px;object-fit:contain}
+h1{margin:0;font-weight:800;font-size:clamp(24px,3vw,34px);letter-spacing:-.01em;color:var(--red);position:relative;padding-bottom:12px}
+h1::after,.finish::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:56px;background:var(--red)}
+.top-actions{display:flex;gap:8px}
+
+/* Layout */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;padding:20px 24px 24px;max-width:1440px;margin:0 auto;align-items:start}
+@media (max-width:960px){.layout{grid-template-columns:1fr}}
+
+/* Stage */
+.stage{background:var(--surface);border-radius:6px;padding:24px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center}
+.stage::before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;background:var(--soft);left:-260px;bottom:-260px;pointer-events:none}
+.stage > *{position:relative}
+.prize-pick{width:100%}
+.pick-label{font-weight:700;margin:0 0 10px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;cursor:pointer;display:inline-flex;gap:8px;align-items:baseline;font-weight:600;transition:background .15s,border-color .15s}
+.chip small{font-weight:500;color:var(--muted);font-size:13px}
+.chip:hover:not(:disabled){border-color:var(--red)}
+.chip[aria-checked="true"]{background:var(--red);border-color:var(--red);color:#fff}
+.chip[aria-checked="true"] small{color:#fff;opacity:.9}
+.chip:disabled{cursor:default;opacity:.5;text-decoration:line-through}
+.empty{color:var(--muted);margin:0}
+
+.wheel-wrap{position:relative;width:min(100%,64vh,600px);aspect-ratio:1/1;margin:22px auto 6px}
+.wheel-wrap canvas{width:100%;height:100%;display:block}
+.pointer{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:17px solid transparent;border-right:17px solid transparent;border-top:30px solid var(--ink);z-index:2;filter:drop-shadow(0 2px 1px rgba(0,0,0,.25))}
+.hub{position:absolute;left:50%;top:50%;width:22%;aspect-ratio:1/1;transform:translate(-50%,-50%);border-radius:50%;background:var(--red);color:#fff;border:6px solid var(--surface);font-weight:800;font-size:clamp(16px,2.3vw,26px);cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.25);transition:transform .12s,background .15s}
+.hub:hover:not(:disabled){background:var(--red-dark)}
+.hub:active:not(:disabled){transform:translate(-50%,-50%) scale(.96)}
+.hub:disabled{cursor:default;background:#7E7E7E}
+.readout{min-height:1.5em;font-weight:800;font-size:clamp(20px,2.4vw,28px);margin:10px 0 0;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.poolcount{color:var(--muted);margin:4px 0 0;font-size:14px;text-align:center}
+.stage-msg{margin:12px 0 0;text-align:center;font-weight:600;min-height:1.4em}
+.stage-msg.warn{color:var(--red)}
+.done{margin-top:14px;text-align:center}
+.done p{font-weight:700;font-size:18px;margin:0 0 10px}
+
+/* Panel */
+.panel{background:var(--surface);border-radius:6px;position:sticky;top:20px;max-height:calc(100vh - 40px);display:flex;flex-direction:column}
+@media (max-width:960px){.panel{position:static;max-height:none}}
+.tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
+.tab{flex:1;background:none;border:0;padding:14px 12px;font-weight:700;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--red)}
+.tabpanel{padding:20px;overflow:auto}
+.tabpanel[hidden]{display:none}
+.field{margin-bottom:24px}
+.finish{font-weight:800;font-size:17px;margin:0 0 4px;position:relative;padding-bottom:9px}
+.finish::after{width:36px;height:2px}
+.hint{color:var(--muted);font-size:13px;margin:8px 0}
+textarea{width:100%;min-height:170px;resize:vertical;border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:var(--soft);line-height:1.5}
+textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 30%,transparent)}
+input[type=text]{width:100%;border:1px solid var(--line);border-radius:4px;padding:9px 12px;background:var(--soft)}
+input[type=text]:focus{outline:none;border-color:var(--blue)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;flex-wrap:wrap}
+.count{font-size:13px;color:var(--muted)}
+.btn{border:1.5px solid var(--line);background:var(--surface);border-radius:4px;padding:7px 13px;font-weight:600;cursor:pointer;font-size:14px}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn.primary:hover{background:var(--red-dark);border-color:var(--red-dark)}
+.btn.danger{color:var(--red);border-color:var(--red)}
+.btn.danger:hover{background:var(--red);color:#fff}
+.btn.quiet{border-color:transparent;background:none;color:var(--muted)}
+.btn.quiet:hover{color:var(--ink)}
+.check{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.check input{margin-top:3px;width:17px;height:17px;accent-color:var(--red)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.status{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;margin:0}
+.status.warn{color:var(--red)}
+
+/* Winners */
+.summary{list-style:none;padding:0;margin:0 0 22px}
+.summary li{margin-bottom:12px}
+.summary .line{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.summary .line span:last-child{color:var(--muted);font-weight:500;white-space:nowrap}
+.bar{height:6px;background:var(--soft);border-radius:3px;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red)}
+.bar.full i{background:var(--green)}
+.wlist{list-style:none;padding:0;margin:0}
+.wlist li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.wlist .who{flex:1;min-width:0}
+.wlist strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wlist span{font-size:13px;color:var(--muted)}
+.icon-btn{border:0;background:none;width:32px;height:32px;border-radius:4px;cursor:pointer;color:var(--muted);font-size:20px;line-height:1;flex:none}
+.icon-btn:hover{background:var(--soft);color:var(--red)}
+
+/* Modal */
+.modal{position:fixed;inset:0;background:rgba(20,20,20,.62);display:grid;place-items:center;z-index:50;padding:20px}
+.modal[hidden]{display:none}
+.dialog{background:var(--surface);border-radius:8px;padding:34px 40px 26px;max-width:560px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.w-prize{color:var(--muted);font-weight:600;margin:0}
+.w-prize b{color:var(--ink)}
+.w-name{font-weight:800;font-size:clamp(30px,6vw,54px);color:var(--red);margin:12px 0 22px;line-height:1.1;overflow-wrap:anywhere;position:relative;padding-bottom:16px}
+.w-name::after{content:"";position:absolute;left:50%;transform:translateX(-50%);bottom:0;height:3px;width:72px;background:var(--red)}
+.dialog .btns{justify-content:center}
+.dialog .btn{padding:10px 18px;font-size:15px}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+
+/* Presentation mode */
+body.present .panel{display:none}
+body.present .layout{grid-template-columns:1fr}
+body.present .wheel-wrap{width:min(100%,74vh,900px)}
+
+@media (prefers-reduced-motion: reduce){
+  .dialog{animation:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <img id="logo" alt="" hidden>
+    <h1 id="titleText">Prize draw</h1>
+  </div>
+  <div class="top-actions">
+    <button class="btn theme-btn" id="themeBtn" title="Switch between system, light and dark"></button>
+    <button class="btn" id="soundBtn" aria-pressed="true">Sound on</button>
+    <button class="btn" id="presentBtn" aria-pressed="false">Presentation mode</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stage" aria-label="Wheel">
+    <div class="prize-pick">
+      <p class="pick-label" id="pickLabel">Prize for the next spin</p>
+      <div class="chips" id="chips" role="radiogroup" aria-labelledby="pickLabel"></div>
+    </div>
+    <div class="wheel-wrap" id="wheelWrap">
+      <div class="pointer" aria-hidden="true"></div>
+      <canvas id="wheel" aria-hidden="true"></canvas>
+      <button class="hub" id="spinBtn">Spin</button>
+    </div>
+    <p class="readout" id="readout" aria-hidden="true"></p>
+    <p class="poolcount" id="poolCount"></p>
+    <p class="stage-msg" id="stageMsg" role="status"></p>
+    <div class="done" id="doneBox" hidden>
+      <p>All prizes have been given away.</p>
+      <button class="btn primary" id="doneExport">Export winners</button>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tabSetup" aria-selected="true" aria-controls="panelSetup">Setup</button>
+      <button class="tab" role="tab" id="tabWinners" aria-selected="false" aria-controls="panelWinners">Winners</button>
+    </div>
+
+    <div class="tabpanel" id="panelSetup" role="tabpanel" aria-labelledby="tabSetup">
+      <div class="field">
+        <h2 class="finish"><label for="namesInput">Names</label></h2>
+        <p class="hint">One name per line. You can also paste a comma-separated list or a column from Excel.</p>
+        <textarea id="namesInput" spellcheck="false" placeholder="Anna de Vries&#10;Bram Jansen&#10;Chloé Bakker"></textarea>
+        <div class="row">
+          <span class="count" id="namesCount"></span>
+          <button class="btn" id="namesImport">Import file</button>
+          <input type="file" id="namesFile" accept=".txt,.csv,.tsv,text/plain,text/csv" hidden>
+        </div>
+      </div>
+
+      <div class="field">
+        <h2 class="finish"><label for="productsInput">Prizes</label></h2>
+        <p class="hint">One prize per line with the amount after a comma. A line without an amount counts as 1.</p>
+        <textarea id="productsInput" spellcheck="false" placeholder="Wireless headphones, 3&#10;Coffee voucher, 10&#10;Team lunch, 1"></textarea>
+        <div class="row">
+          <span class="count" id="productsCount"></span>
+          <button class="btn" id="productsImport">Import file</button>
+          <input type="file" id="productsFile" accept=".txt,.csv,.tsv,text/plain,text/csv" hidden>
+        </div>
+      </div>
+
+      <div class="field">
+        <h2 class="finish">Draw rules</h2>
+        <label class="check"><input type="checkbox" id="onePrize"> <span>One prize per person. Winners leave the wheel after you confirm them.</span></label>
+      </div>
+
+      <div class="field">
+        <h2 class="finish"><label for="titleInput">Display</label></h2>
+        <p class="hint">Title shown above the wheel</p>
+        <input type="text" id="titleInput" maxlength="80">
+        <p class="hint">Logo (PNG or SVG, under 1 MB)</p>
+        <div class="btns">
+          <button class="btn" id="logoBtn">Choose logo</button>
+          <button class="btn quiet" id="logoRemove" hidden>Remove logo</button>
+          <input type="file" id="logoFile" accept="image/png,image/svg+xml,image/jpeg,image/webp" hidden>
+        </div>
+      </div>
+
+      <div class="field">
+        <h2 class="finish">Reset</h2>
+        <div class="btns">
+          <button class="btn danger" id="clearWinners">Clear winners</button>
+          <button class="btn danger" id="clearAll">Clear everything</button>
+        </div>
+      </div>
+
+      <p class="status" id="status"></p>
+    </div>
+
+    <div class="tabpanel" id="panelWinners" role="tabpanel" aria-labelledby="tabWinners" hidden>
+      <ul class="summary" id="summary"></ul>
+      <div class="row" style="margin:0 0 6px">
+        <h2 class="finish" style="margin:0">Winners</h2>
+        <button class="btn" id="exportBtn">Export CSV</button>
+      </div>
+      <ul class="wlist" id="wlist"></ul>
+      <p class="empty" id="wEmpty">No winners yet. Confirmed winners appear here.</p>
+    </div>
+  </aside>
+</main>
+
+<div class="modal" id="modal" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="wName" aria-describedby="wPrize">
+    <p class="w-prize" id="wPrize"></p>
+    <p class="w-name" id="wName"></p>
+    <div class="btns">
+      <button class="btn primary" id="confirmWin">Confirm winner</button>
+      <button class="btn" id="respin">Not here, spin again</button>
+    </div>
+    <p style="margin:14px 0 0"><button class="btn quiet" id="cancelWin">Close without saving</button></p>
+  </div>
+</div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script>
+(() => {
+  "use strict";
+  const KEY = "proact-prize-wheel-v1";
+  const TAU = Math.PI * 2;
+  const SEG = [["#E31937","#fff"],["#3B6E8F","#fff"],["#282727","#fff"],["#008675","#fff"],["#F2A900","#282727"],["#7E7E7E","#fff"]];
+  const CONFETTI = ["#E31937","#3B6E8F","#F2A900","#008675","#282727","#D4D4D4","#E31937"];
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = id => document.getElementById(id);
+
+  /* ---------- storage ---------- */
+  let storageOK = true, storageMsg = "";
+  function defaults(){
+    return { namesText:"", productsText:"", products:[], winners:[], selected:null,
+      settings:{ onePrize:true, sound:true, title:"Prize draw", logo:null, theme:"system" } };
+  }
+  function load(){
+    try { const raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; }
+    catch(e){ storageOK = false; storageMsg = "This browser blocks saving, so the lists will be gone when you close the page."; return null; }
+  }
+  const loaded = load() || {};
+  const state = Object.assign(defaults(), loaded);
+  state.settings = Object.assign(defaults().settings, loaded.settings || {});
+  if (!Array.isArray(state.products)) state.products = [];
+  if (!Array.isArray(state.winners)) state.winners = [];
+
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(state)); storageOK = true; storageMsg = ""; }
+    catch(e){
+      storageOK = false;
+      storageMsg = (e && e.name === "QuotaExceededError")
+        ? "The browser storage is full. Try a smaller logo."
+        : "This browser blocks saving, so the lists will be gone when you close the page.";
+    }
+    renderStatus();
+  }
+
+  /* ---------- helpers ---------- */
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const mod = (a, n) => ((a % n) + n) % n;
+  function randInt(n){
+    if (window.crypto && crypto.getRandomValues){
+      const max = Math.floor(0xFFFFFFFF / n) * n, buf = new Uint32Array(1);
+      do { crypto.getRandomValues(buf); } while (buf[0] >= max);
+      return buf[0] % n;
+    }
+    return Math.floor(Math.random() * n);
+  }
+  function splitLine(line, delim){
+    const out = []; let cur = "", q = false;
+    for (let i = 0; i < line.length; i++){
+      const c = line[i];
+      if (q){
+        if (c === '"'){ if (line[i+1] === '"'){ cur += '"'; i++; } else q = false; }
+        else cur += c;
+      } else if (c === '"') q = true;
+      else if (c === delim){ out.push(cur); cur = ""; }
+      else cur += c;
+    }
+    out.push(cur);
+    return out.map(s => s.trim());
+  }
+  const detectDelim = l => l.includes("\t") ? "\t" : l.includes(";") ? ";" : ",";
+  const clean = s => s.replace(/^["']+|["']+$/g, "").replace(/\s+/g, " ").trim();
+
+  function parseNames(text){
+    let raw = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (raw.length === 1 && /[,;]/.test(raw[0])) raw = splitLine(raw[0], detectDelim(raw[0]));
+    else raw = raw.map(l => l.includes("\t") ? l.split("\t")[0] : l);
+    const seen = new Set(), names = []; let dupes = 0;
+    for (let n of raw){
+      n = clean(n); if (!n) continue;
+      const k = n.toLowerCase();
+      if (seen.has(k)){ dupes++; continue; }
+      seen.add(k); names.push(n);
+    }
+    return { names, dupes };
+  }
+
+  function parseProducts(text){
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const map = new Map(), order = [];
+    lines.forEach((line, idx) => {
+      const parts = splitLine(line, detectDelim(line)).filter(Boolean);
+      let name = line, qty = 1, m;
+      if (parts.length > 1){
+        const last = parts[parts.length - 1];
+        if (/^\d+$/.test(last)){ qty = parseInt(last, 10); name = parts.slice(0, -1).join(", "); }
+        else if (idx === 0 && /^(amount|amounts|qty|quantity|aantal|count|number|stock)$/i.test(last)) return;
+        else name = parts.join(", ");
+      } else if ((m = line.match(/^(\d+)\s*[x×]\s+(.+)$/i))){ qty = +m[1]; name = m[2]; }
+      else if ((m = line.match(/^(.+?)\s+[x×]\s*(\d+)$/i))){ name = m[1]; qty = +m[2]; }
+      else name = parts[0] || line;
+      name = clean(name); if (!name) return;
+      const k = name.toLowerCase();
+      if (map.has(k)) map.get(k).qty += qty;
+      else { const o = { name, qty }; map.set(k, o); order.push(o); }
+    });
+    return order;
+  }
+
+  let names = [], dupes = 0;
+  function refreshNames(){ ({ names, dupes } = parseNames(state.namesText)); }
+  function refreshProducts(){
+    const byName = new Map(state.products.map(p => [p.name.toLowerCase(), p]));
+    state.products = parseProducts(state.productsText).map(p => {
+      const ex = byName.get(p.name.toLowerCase());
+      return { id: ex ? ex.id : uid(), name: p.name, qty: p.qty };
+    });
+  }
+  const given = p => state.winners.filter(w => w.productId === p.id).length;
+  const left = p => Math.max(0, p.qty - given(p));
+  const selectedProduct = () => state.products.find(p => p.id === state.selected) || null;
+  function autoSelect(){
+    const cur = selectedProduct();
+    if (!cur || left(cur) === 0){
+      const next = state.products.find(p => left(p) > 0);
+      state.selected = next ? next.id : null;
+    }
+  }
+  function pool(){
+    if (!state.settings.onePrize) return names.slice();
+    const won = new Set(state.winners.map(w => w.name.toLowerCase()));
+    return names.filter(n => !won.has(n.toLowerCase()));
+  }
+
+  /* ---------- wheel ---------- */
+  const canvas = $("wheel"), ctx = canvas.getContext("2d");
+  const off = document.createElement("canvas"), octx = off.getContext("2d");
+  let rot = 0, wheelNames = [], spinning = false, dpr = 1, segDark = "#282727";
+  const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+  function resize(){
+    const r = canvas.getBoundingClientRect();
+    dpr = window.devicePixelRatio || 1;
+    const px = Math.max(1, Math.round(r.width * dpr));
+    canvas.width = canvas.height = off.width = off.height = px;
+    buildWheel(); draw();
+  }
+  function fit(c, text, maxW){
+    if (c.measureText(text).width <= maxW) return text;
+    let lo = 0, hi = text.length;
+    while (lo < hi){
+      const mid = (lo + hi + 1) >> 1;
+      if (c.measureText(text.slice(0, mid) + "…").width <= maxW) lo = mid; else hi = mid - 1;
+    }
+    return text.slice(0, lo) + "…";
+  }
+  function segColor(i, n){
+    let ci = i % SEG.length;
+    if (n > 1 && i === n - 1 && ci === 0) ci = 2;
+    return ci === 2 ? [segDark, "#fff"] : SEG[ci];
+  }
+  function buildWheel(){
+    if (spinning) return;
+    wheelNames = pool();
+    segDark = cssVar("--seg-dark") || "#282727";
+    const W = off.width, R = W / 2, c = octx;
+    c.clearRect(0, 0, W, W);
+    if (W < 4) return;
+    const rr = R - 3 * dpr, n = wheelNames.length;
+    c.save(); c.translate(R, R);
+    if (n === 0){
+      c.fillStyle = cssVar("--soft"); c.beginPath(); c.arc(0, 0, rr, 0, TAU); c.fill();
+      c.lineWidth = 2 * dpr; c.strokeStyle = cssVar("--line"); c.stroke(); c.restore(); return;
+    }
+    const s = TAU / n;
+    for (let i = 0; i < n; i++){
+      const a0 = -Math.PI / 2 + i * s;
+      c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, rr, a0, a0 + s + (n > 1 ? 0.002 : 0)); c.closePath();
+      c.fillStyle = segColor(i, n)[0]; c.fill();
+      if (n <= 90 && n > 1){ c.strokeStyle = "rgba(255,255,255,.4)"; c.lineWidth = 1 * dpr; c.stroke(); }
+    }
+    const fs = Math.min(20 * dpr, s * rr * 0.55 * 0.85);
+    if (fs >= 9 * dpr){
+      const family = getComputedStyle(document.body).fontFamily;
+      c.font = `700 ${fs}px ${family}`; c.textAlign = "right"; c.textBaseline = "middle";
+      const outer = rr - 14 * dpr, maxW = outer - R * 0.3;
+      for (let i = 0; i < n; i++){
+        const a0 = -Math.PI / 2 + i * s;
+        c.save(); c.rotate(a0 + s / 2); c.fillStyle = segColor(i, n)[1];
+        c.fillText(fit(c, wheelNames[i], maxW), outer, 0); c.restore();
+      }
+    }
+    c.beginPath(); c.arc(0, 0, rr, 0, TAU); c.lineWidth = 5 * dpr; c.strokeStyle = cssVar("--rim") || "#282727"; c.stroke();
+    c.restore();
+  }
+  function draw(){
+    const W = canvas.width;
+    ctx.clearRect(0, 0, W, W);
+    ctx.save(); ctx.translate(W / 2, W / 2); ctx.rotate(rot); ctx.drawImage(off, -W / 2, -W / 2); ctx.restore();
+  }
+  function idxAt(r){
+    const n = wheelNames.length; if (!n) return -1;
+    return Math.floor(mod(-r, TAU) / (TAU / n)) % n;
+  }
+  function updateReadout(){
+    const i = idxAt(rot);
+    $("readout").textContent = i >= 0 ? wheelNames[i] : "";
+  }
+
+  /* ---------- sound ---------- */
+  let actx = null, lastTick = 0;
+  function ensureAudio(){
+    if (!state.settings.sound) return;
+    if (!actx){ const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
+    if (actx && actx.state === "suspended") actx.resume();
+  }
+  function tone(freq, start, dur, vol, type){
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, start); g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    o.connect(g); g.connect(actx.destination); o.start(start); o.stop(start + dur + 0.02);
+  }
+  function tick(){
+    if (!state.settings.sound || !actx) return;
+    const now = performance.now(); if (now - lastTick < 45) return; lastTick = now;
+    tone(1500, actx.currentTime, 0.035, 0.05, "triangle");
+  }
+  function fanfare(){
+    if (!state.settings.sound || !actx) return;
+    const t = actx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, t + i * 0.11, i === 3 ? 0.6 : 0.25, 0.08, "sine"));
+  }
+
+  /* ---------- spin ---------- */
+  let msgTimer = 0;
+  function flash(text){
+    const el = $("stageMsg"); el.textContent = text; el.classList.add("warn");
+    clearTimeout(msgTimer); msgTimer = setTimeout(() => { el.textContent = ""; el.classList.remove("warn"); }, 4000);
+  }
+  function spin(){
+    if (spinning || !$("modal").hidden) return;
+    ensureAudio();
+    const p = selectedProduct();
+    if (!state.products.length){ flash("Add prizes in Setup first."); return; }
+    if (!p){ flash("Choose a prize first."); return; }
+    if (left(p) <= 0){ flash("That prize has run out. Choose another one."); return; }
+    if (!wheelNames.length){ flash("There are no names left on the wheel."); return; }
+    const n = wheelNames.length, s = TAU / n, win = randInt(n), offset = 0.12 + Math.random() * 0.76;
+    const desired = mod(-(win + offset) * s, TAU), cur = mod(rot, TAU);
+    const turns = reduced ? 1 : 6 + randInt(3);
+    const start = rot, delta = mod(desired - cur, TAU) + TAU * turns;
+    const dur = reduced ? 1200 : 6000 + Math.random() * 1500;
+    spinning = true; setSpinUI();
+    const t0 = performance.now(); let last = -1;
+    const frame = t => {
+      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4);
+      rot = start + delta * e; draw();
+      const i = idxAt(rot);
+      if (i !== last){ last = i; $("readout").textContent = wheelNames[i]; tick(); }
+      if (k < 1) requestAnimationFrame(frame);
+      else { rot = mod(rot, TAU); spinning = false; setSpinUI(); showWinner(wheelNames[win], p); }
+    };
+    requestAnimationFrame(frame);
+  }
+  function setSpinUI(){
+    $("spinBtn").disabled = spinning;
+    document.querySelectorAll(".chip").forEach(b => { b.dataset.lock = spinning ? "1" : ""; });
+  }
+
+  /* ---------- winner modal ---------- */
+  let pending = null;
+  function showWinner(name, p){
+    pending = { name, p };
+    $("wPrize").innerHTML = "";
+    $("wPrize").append("Winner of ");
+    const b = document.createElement("b"); b.textContent = p.name; $("wPrize").append(b);
+    $("wName").textContent = name;
+    $("modal").hidden = false;
+    $("confirmWin").focus();
+    confetti(); fanfare();
+  }
+  function closeModal(){ $("modal").hidden = true; pending = null; $("spinBtn").focus(); }
+  $("confirmWin").addEventListener("click", () => {
+    if (!pending) return;
+    state.winners.push({ id: uid(), name: pending.name, productId: pending.p.id, productName: pending.p.name, at: new Date().toISOString() });
+    autoSelect(); save(); closeModal(); renderAll();
+  });
+  $("respin").addEventListener("click", () => { closeModal(); setTimeout(spin, 150); });
+  $("cancelWin").addEventListener("click", closeModal);
+
+  /* ---------- confetti ---------- */
+  const cc = $("confetti"), cx = cc.getContext("2d");
+  let parts = [], confT0 = 0, confRunning = false;
+  function confetti(){
+    if (reduced) return;
+    const d = window.devicePixelRatio || 1;
+    cc.width = innerWidth * d; cc.height = innerHeight * d;
+    const W = cc.width, H = cc.height;
+    for (let i = 0; i < 260; i++){
+      const fromSide = i < 160, left = i % 2 === 0;
+      parts.push({
+        x: fromSide ? (left ? W * 0.02 : W * 0.98) : Math.random() * W,
+        y: fromSide ? H * 0.9 : -20 * d - Math.random() * H * 0.3,
+        vx: fromSide ? (left ? 1 : -1) * (4 + Math.random() * 10) * d : (Math.random() - 0.5) * 3 * d,
+        vy: fromSide ? -(12 + Math.random() * 14) * d : (1 + Math.random() * 3) * d,
+        w: (6 + Math.random() * 7) * d, h: (9 + Math.random() * 9) * d,
+        r: Math.random() * TAU, vr: (Math.random() - 0.5) * 0.35,
+        c: CONFETTI[i % CONFETTI.length], round: Math.random() < 0.25, ph: Math.random() * TAU, d
+      });
+    }
+    confT0 = performance.now();
+    if (!confRunning){ confRunning = true; requestAnimationFrame(confFrame); }
+  }
+  function confFrame(t){
+    const W = cc.width, H = cc.height;
+    cx.clearRect(0, 0, W, H);
+    parts = parts.filter(p => p.y < H + 40 * p.d && t - confT0 < 7000);
+    for (const p of parts){
+      p.vy += 0.32 * p.d; p.vx *= 0.985; p.vy *= 0.985; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.ph += 0.15;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c;
+      if (p.round){ cx.beginPath(); cx.arc(0, 0, p.w / 2, 0, TAU); cx.fill(); }
+      else cx.fillRect(-p.w / 2, -p.h / 2 * Math.abs(Math.cos(p.ph)), p.w, p.h * Math.abs(Math.cos(p.ph)) + 1);
+      cx.restore();
+    }
+    if (parts.length) requestAnimationFrame(confFrame);
+    else { confRunning = false; cx.clearRect(0, 0, W, H); }
+  }
+
+  /* ---------- rendering ---------- */
+  function renderChips(){
+    const box = $("chips"); box.innerHTML = "";
+    if (!state.products.length){
+      const p = document.createElement("p"); p.className = "empty"; p.textContent = "Add prizes in Setup to start.";
+      box.append(p); return;
+    }
+    state.products.forEach(p => {
+      const b = document.createElement("button");
+      const l = left(p);
+      b.className = "chip"; b.type = "button"; b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", String(p.id === state.selected));
+      b.disabled = l === 0;
+      b.append(p.name);
+      const sm = document.createElement("small");
+      sm.textContent = l === 0 ? "all given" : `${l} of ${p.qty} left`;
+      b.append(sm);
+      b.addEventListener("click", () => {
+        if (spinning) return;
+        state.selected = p.id; save(); renderChips();
+      });
+      box.append(b);
+    });
+  }
+  function renderStage(){
+    const total = names.length, inDraw = wheelNames.length;
+    $("poolCount").textContent = total
+      ? (inDraw === total ? `${total} ${total === 1 ? "name" : "names"} on the wheel` : `${inDraw} of ${total} names still on the wheel`)
+      : "Add names in Setup to fill the wheel.";
+    const allDone = state.products.length > 0 && state.products.every(p => left(p) === 0);
+    $("doneBox").hidden = !allDone;
+    $("spinBtn").disabled = spinning || allDone || !inDraw;
+    updateReadout();
+  }
+  function renderCounts(){
+    $("namesCount").textContent = names.length
+      ? `${names.length} ${names.length === 1 ? "name" : "names"}` + (dupes ? `, ${dupes} duplicate${dupes === 1 ? "" : "s"} skipped` : "")
+      : "No names yet";
+    const items = state.products.reduce((a, p) => a + p.qty, 0);
+    $("productsCount").textContent = state.products.length
+      ? `${state.products.length} ${state.products.length === 1 ? "prize" : "prizes"}, ${items} ${items === 1 ? "item" : "items"} in total`
+      : "No prizes yet";
+  }
+  function renderWinners(){
+    $("tabWinners").textContent = `Winners (${state.winners.length})`;
+    const sum = $("summary"); sum.innerHTML = "";
+    state.products.forEach(p => {
+      const g = Math.min(given(p), p.qty);
+      const li = document.createElement("li");
+      const line = document.createElement("div"); line.className = "line";
+      const a = document.createElement("span"); a.textContent = p.name;
+      const b = document.createElement("span"); b.textContent = `${g} of ${p.qty} given`;
+      line.append(a, b);
+      const bar = document.createElement("div"); bar.className = "bar" + (g >= p.qty ? " full" : "");
+      const i = document.createElement("i"); i.style.width = (p.qty ? (g / p.qty) * 100 : 100) + "%"; bar.append(i);
+      li.append(line, bar); sum.append(li);
+    });
+    const list = $("wlist"); list.innerHTML = "";
+    [...state.winners].reverse().forEach(w => {
+      const li = document.createElement("li");
+      const who = document.createElement("div"); who.className = "who";
+      const n = document.createElement("strong"); n.textContent = w.name;
+      const meta = document.createElement("span");
+      meta.textContent = `${w.productName}, ${new Date(w.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+      who.append(n, meta);
+      const x = document.createElement("button"); x.className = "icon-btn"; x.textContent = "×";
+      x.setAttribute("aria-label", `Remove ${w.name} as winner of ${w.productName}`);
+      x.addEventListener("click", () => {
+        if (!confirm(`Remove ${w.name} as winner of ${w.productName}? The prize goes back into the draw.`)) return;
+        state.winners = state.winners.filter(z => z.id !== w.id);
+        autoSelect(); save(); renderAll();
+      });
+      li.append(who, x); list.append(li);
+    });
+    $("wEmpty").hidden = state.winners.length > 0;
+    $("exportBtn").disabled = !state.winners.length;
+  }
+  function renderStatus(){
+    const el = $("status");
+    el.textContent = storageOK ? "Everything is saved in this browser on this computer, and stays when you close the page." : storageMsg;
+    el.classList.toggle("warn", !storageOK);
+  }
+  function renderDisplay(){
+    const t = state.settings.title.trim() || "Prize draw";
+    $("titleText").textContent = t; document.title = t;
+    const img = $("logo");
+    if (state.settings.logo){ img.src = state.settings.logo; img.hidden = false; }
+    else { img.removeAttribute("src"); img.hidden = true; }
+    $("logoRemove").hidden = !state.settings.logo;
+    $("soundBtn").textContent = state.settings.sound ? "Sound on" : "Sound off";
+    $("soundBtn").setAttribute("aria-pressed", String(state.settings.sound));
+  }
+  function renderAll(){
+    buildWheel(); draw();
+    renderChips(); renderStage(); renderCounts(); renderWinners(); renderDisplay(); renderStatus();
+  }
+
+  /* ---------- inputs ---------- */
+  const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+  $("namesInput").value = state.namesText;
+  $("productsInput").value = state.productsText;
+  $("onePrize").checked = state.settings.onePrize;
+  $("titleInput").value = state.settings.title;
+
+  const onNames = debounce(() => { state.namesText = $("namesInput").value; refreshNames(); save(); renderAll(); }, 250);
+  const onProducts = debounce(() => { state.productsText = $("productsInput").value; refreshProducts(); autoSelect(); save(); renderAll(); }, 250);
+  $("namesInput").addEventListener("input", onNames);
+  $("productsInput").addEventListener("input", onProducts);
+  $("onePrize").addEventListener("change", e => { state.settings.onePrize = e.target.checked; save(); renderAll(); });
+  $("titleInput").addEventListener("input", debounce(e => { state.settings.title = e.target.value; save(); renderDisplay(); }, 200));
+
+  function readFile(input, cb){
+    const f = input.files && input.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { cb(String(r.result), f.name); input.value = ""; };
+    r.readAsText(f);
+  }
+  $("namesImport").addEventListener("click", () => $("namesFile").click());
+  $("namesFile").addEventListener("change", e => readFile(e.target, (text, fname) => {
+    let lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(l => l.trim());
+    if (/\.(csv|tsv)$/i.test(fname)){
+      lines = lines.map(l => splitLine(l, detectDelim(l))[0] || "");
+      if (lines.length && /^(full\s*)?(name|names|naam|namen|deelnemer|deelnemers|participant|participants)$/i.test(lines[0].trim())) lines.shift();
+    }
+    const ta = $("namesInput");
+    if (ta.value.trim() && !confirm("Replace the current names with the names from this file?")) return;
+    ta.value = lines.join("\n");
+    state.namesText = ta.value; refreshNames(); save(); renderAll();
+  }));
+  $("productsImport").addEventListener("click", () => $("productsFile").click());
+  $("productsFile").addEventListener("change", e => readFile(e.target, text => {
+    const ta = $("productsInput");
+    if (ta.value.trim() && !confirm("Replace the current prizes with the prizes from this file?")) return;
+    ta.value = text.replace(/^\uFEFF/, "").trim();
+    state.productsText = ta.value; refreshProducts(); autoSelect(); save(); renderAll();
+  }));
+
+  $("logoBtn").addEventListener("click", () => $("logoFile").click());
+  $("logoFile").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    if (f.size > 1024 * 1024){ alert("That logo is over 1 MB. Choose a smaller PNG or SVG."); e.target.value = ""; return; }
+    const r = new FileReader();
+    r.onload = () => { state.settings.logo = String(r.result); e.target.value = ""; save(); renderDisplay(); };
+    r.readAsDataURL(f);
+  });
+  $("logoRemove").addEventListener("click", () => { state.settings.logo = null; save(); renderDisplay(); });
+
+  $("clearWinners").addEventListener("click", () => {
+    if (!state.winners.length) return;
+    if (!confirm(`Remove all ${state.winners.length} winners? Names go back on the wheel and prize counts reset.`)) return;
+    state.winners = []; autoSelect(); save(); renderAll();
+  });
+  $("clearAll").addEventListener("click", () => {
+    if (!confirm("Clear all names, prizes and winners? This can't be undone.")) return;
+    const keep = { title: state.settings.title, logo: state.settings.logo, sound: state.settings.sound, onePrize: state.settings.onePrize, theme: state.settings.theme };
+    Object.assign(state, defaults()); state.settings = Object.assign(defaults().settings, keep);
+    $("namesInput").value = ""; $("productsInput").value = "";
+    refreshNames(); save(); renderAll();
+  });
+
+  function exportCsv(){
+    const esc = v => /[",;\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+    const rows = [["Name", "Prize", "Date", "Time"]].concat(state.winners.map(w => {
+      const d = new Date(w.at);
+      return [w.name, w.productName, d.toLocaleDateString(), d.toLocaleTimeString()];
+    }));
+    const csv = "\uFEFF" + rows.map(r => r.map(esc).join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = `prize-draw-winners-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.append(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  $("exportBtn").addEventListener("click", exportCsv);
+  $("doneExport").addEventListener("click", exportCsv);
+
+  /* tabs */
+  function selectTab(which){
+    const setup = which === "setup";
+    $("tabSetup").setAttribute("aria-selected", String(setup));
+    $("tabWinners").setAttribute("aria-selected", String(!setup));
+    $("panelSetup").hidden = !setup; $("panelWinners").hidden = setup;
+  }
+  $("tabSetup").addEventListener("click", () => selectTab("setup"));
+  $("tabWinners").addEventListener("click", () => selectTab("winners"));
+
+  /* header controls */
+  $("soundBtn").addEventListener("click", () => {
+    state.settings.sound = !state.settings.sound; if (state.settings.sound) ensureAudio(); save(); renderDisplay();
+  });
+  $("presentBtn").addEventListener("click", () => {
+    const on = !document.body.classList.contains("present");
+    document.body.classList.toggle("present", on);
+    $("presentBtn").setAttribute("aria-pressed", String(on));
+    $("presentBtn").textContent = on ? "Exit presentation" : "Presentation mode";
+    try {
+      if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    } catch(e){}
+  });
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement && document.body.classList.contains("present")){
+      document.body.classList.remove("present");
+      $("presentBtn").setAttribute("aria-pressed", "false");
+      $("presentBtn").textContent = "Presentation mode";
+    }
+  });
+
+  $("spinBtn").addEventListener("click", spin);
+  document.addEventListener("keydown", e => {
+    if (!$("modal").hidden){
+      if (e.key === "Escape"){ e.preventDefault(); closeModal(); }
+      return;
+    }
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (["input", "textarea", "button", "select"].includes(tag)) return;
+    if (e.key === " " || e.key === "Enter"){ e.preventDefault(); spin(); }
+  });
+
+  /* theme: system -> light -> dark */
+  const THEMES = ["system", "light", "dark"];
+  const ICONS = {
+    system: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+    light: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    dark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
+  };
+  const LABELS = { system: "System theme", light: "Light theme", dark: "Dark theme" };
+  function applyTheme(){
+    const t = THEMES.includes(state.settings.theme) ? state.settings.theme : "system";
+    if (t === "system") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", t);
+    const next = THEMES[(THEMES.indexOf(t) + 1) % THEMES.length];
+    $("themeBtn").innerHTML = ICONS[t] + "<span>" + LABELS[t] + "</span>";
+    $("themeBtn").setAttribute("aria-label", `${LABELS[t]}. Switch to ${LABELS[next].toLowerCase()}`);
+    if (!spinning){ buildWheel(); draw(); }
+  }
+  $("themeBtn").addEventListener("click", () => {
+    const t = THEMES.includes(state.settings.theme) ? state.settings.theme : "system";
+    state.settings.theme = THEMES[(THEMES.indexOf(t) + 1) % THEMES.length];
+    save(); applyTheme();
+  });
+  applyTheme();
+
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (!spinning){ buildWheel(); draw(); } });
+  new ResizeObserver(() => { if (!spinning) resize(); }).observe($("wheelWrap"));
+
+  refreshNames(); refreshProducts(); autoSelect();
+  resize(); renderAll();
+})();
+</script>
+</body>
+</html>

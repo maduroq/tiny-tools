@@ -15,26 +15,41 @@ A growing collection of focused utilities by Quiriën Maduro. Each tool has its 
 | URL Polish | Encode, decode, format links, and build text-highlight URLs. | Utilities | [Instructions and source](tools/url-polish/) |
 | Maak 24 / Make 24 | Combine four numbers to make 24, alone or with players or teams. | Learning & games | [Instructions and source](tools/maak-24/) |
 | Note Studio | Practise reading music notes and play short note sequences. | Music & learning | [Instructions and source](tools/note-studio/) |
+| Block Stack | Stack falling blocks and clear lines. | Games | [Instructions and source](tools/block-stack/) |
+| Coffee Break Countdown | A coffee-themed countdown for breaks and presentations. | Utilities | [Instructions and source](tools/coffee-break-countdown/) |
+| Prize Wheel | Draw winners, manage prize quantities, and export results. | Fun & events | [Instructions and source](tools/prize-wheel/) |
 
 ## Use in your browser — no download
 
-You can open these HTML tools directly in your browser using [GitHub HTML Preview](https://htmlpreview.github.io/):
+**Jump to:** [Games](#games) · [Education & Learning](#education--learning) · [Fun & Events](#fun--events) · [Utility & Productivity](#utility--productivity)
 
-1. Navigate to a tool's folder in this repository and open its `index.html` file.
-2. Copy the URL from your browser's address bar.
-3. Open [htmlpreview.github.io](https://htmlpreview.github.io/), paste the copied URL, and select **Preview**.
+Use **Ctrl+F** (or **Cmd+F**) to find a tool, game, education activity, fun event tool, or utility. Each category heading has a shareable anchor.
 
-Alternatively, add `https://htmlpreview.github.io/?` before the GitHub file URL. These links are ready to use:
+Open a tool below using [GitHub HTML Preview](https://htmlpreview.github.io/). To preview another file, navigate to its `index.html` page on GitHub, copy the address, and paste it into HTML Preview. Alternatively, prepend `https://htmlpreview.github.io/?` to that GitHub file URL.
 
+HTML Preview is a third-party service and requires internet access to load the tool. For offline use, see [Download for offline use](#download-for-offline-use).
+
+## Games
+
+- [Open Block Stack](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/block-stack/index.html)
+- [Open Maak 24 / Make 24](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/maak-24/index.html)
+
+## Education & Learning
+
+- [Open Note Studio](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/note-studio/index.html)
 - [Open Flash Speed Reader](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/flash-speed-reader/index.html)
+
+## Fun & Events
+
+- [Open Prize Wheel](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/prize-wheel/index.html)
+- [Open Coffee Break Countdown](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/coffee-break-countdown/index.html)
+
+## Utility & Productivity
+
 - [Open Private Image Resizer](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/private-image-resizer/index.html)
 - [Open Outlook AQS · Offline Cheatsheet](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/outlook-aqs-cheatsheet/index.html)
 - [Open Post Polish](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/post-polish/index.html)
 - [Open URL Polish](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/url-polish/index.html)
-- [Open Maak 24 / Make 24](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/maak-24/index.html)
-- [Open Note Studio](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/note-studio/index.html)
-
-HTML Preview is a third-party service and requires an internet connection to load the tool. For fully offline use, download the HTML file as described below.
 
 ## Download for offline use
 
@@ -42,7 +57,7 @@ Download this repository using **Code → Download ZIP**, extract it, and open t
 
 ## Collection status
 
-This public collection includes Flash Speed Reader, Private Image Resizer, the Outlook AQS cheatsheet, Post Polish, URL Polish, Maak 24, and Note Studio. Additional tools will be added after review.
+This public collection contains ten tools. Additional tools will be added after review.
 
 ## License
 
