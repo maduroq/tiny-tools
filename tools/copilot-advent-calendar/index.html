@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#071a12">
+  <title>24 Days of Copilot — Prompt Advent Calendar</title>
+  <style>
+    :root {
+      --bg: #071a12;
+      --bg-deep: #160407;
+      --surface: rgba(17, 40, 29, 0.9);
+      --surface-strong: #1f4f34;
+      --text: #fff8f4;
+      --muted: #dccac7;
+      --line: rgba(255, 244, 238, 0.18);
+      --red: #e31937;
+      --red-bright: #ff5268;
+      --green: #18864b;
+      --green-bright: #77e39d;
+      --cream: #fff0cf;
+      --berry: #9f1027;
+      --shadow: 0 22px 60px rgba(0, 0, 0, 0.38);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(227, 25, 55, 0.24), transparent 28rem),
+        radial-gradient(circle at 85% 5%, rgba(24, 134, 75, 0.23), transparent 24rem),
+        radial-gradient(circle at 50% 100%, rgba(119, 227, 157, 0.1), transparent 32rem),
+        linear-gradient(160deg, var(--bg) 0%, var(--bg-deep) 100%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.5;
+      background-image:
+        radial-gradient(circle, rgba(255,255,255,.6) 0 1px, transparent 1.5px),
+        radial-gradient(circle, rgba(255,82,104,.68) 0 1px, transparent 1.5px);
+      background-position: 0 0, 37px 53px;
+      background-size: 89px 89px, 131px 131px;
+    }
+
+    button { font: inherit; }
+
+    .skip-link {
+      position: fixed;
+      left: 1rem;
+      top: 1rem;
+      z-index: 100;
+      transform: translateY(-160%);
+      padding: .7rem 1rem;
+      border-radius: .75rem;
+      color: #06140d;
+      background: var(--green-bright);
+      font-weight: 800;
+    }
+
+    .skip-link:focus { transform: translateY(0); }
+
+    .page-shell {
+      width: min(1180px, calc(100% - 2rem));
+      margin-inline: auto;
+      padding: clamp(2rem, 5vw, 4.5rem) 0 3rem;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 2rem;
+      align-items: center;
+      margin-bottom: 2rem;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: .55rem;
+      margin: 0 0 .75rem;
+      color: var(--red-bright);
+      font-size: .82rem;
+      font-weight: 850;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 1.9rem;
+      height: 2px;
+      background: currentColor;
+      box-shadow: 0 0 12px currentColor;
+    }
+
+    h1 {
+      max-width: 800px;
+      margin: 0;
+      font-size: clamp(2.35rem, 7vw, 5.7rem);
+      line-height: .94;
+      letter-spacing: -.055em;
+    }
+
+    h1 span {
+      color: transparent;
+      background: linear-gradient(110deg, var(--red-bright), var(--cream) 48%, var(--green-bright));
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+
+    .intro {
+      max-width: 760px;
+      margin: 1.2rem 0 0;
+      color: var(--muted);
+      font-size: clamp(1rem, 2.1vw, 1.18rem);
+    }
+
+    .ornament {
+      display: grid;
+      place-items: center;
+      width: clamp(110px, 14vw, 170px);
+      aspect-ratio: 1;
+      border: 1px solid rgba(119, 227, 157, .34);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 35% 30%, rgba(255,255,255,.85) 0 2px, transparent 3px),
+        radial-gradient(circle at 66% 60%, rgba(255,82,104,.85) 0 2px, transparent 3px),
+        linear-gradient(145deg, rgba(227,25,55,.2), rgba(24,134,75,.12));
+      box-shadow: inset 0 0 40px rgba(24, 134, 75, .2), 0 0 45px rgba(227, 25, 55, .13);
+      color: var(--green-bright);
+    }
+
+    .ornament svg { width: 52%; height: 52%; filter: drop-shadow(0 0 14px rgba(119,227,157,.45)); }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: center;
+      margin: 0 0 1.5rem;
+      padding: 1rem 1.1rem;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(11, 34, 23, .76);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, .2);
+      backdrop-filter: blur(12px);
+    }
+
+    .status-copy { margin: 0; color: var(--muted); }
+    .status-copy strong { color: var(--text); }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 1rem; color: var(--muted); font-size: .9rem; }
+    .legend span { display: inline-flex; align-items: center; gap: .45rem; }
+    .dot { width: .68rem; height: .68rem; border-radius: 50%; }
+    .dot-open { background: var(--green-bright); box-shadow: 0 0 10px rgba(119,227,157,.65); }
+    .dot-locked { background: #8a7777; }
+
+    .calendar {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: clamp(.65rem, 1.5vw, 1rem);
+    }
+
+    .day {
+      position: relative;
+      display: flex;
+      min-width: 0;
+      min-height: 150px;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--text);
+      text-align: left;
+      background: linear-gradient(155deg, rgba(22, 71, 43, .94), rgba(25, 8, 12, .97));
+      box-shadow: 0 12px 30px rgba(0, 0, 0, .22);
+      transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+    }
+
+    .day::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(145deg, rgba(255,255,255,.08), transparent 36%),
+        radial-gradient(circle at 80% 82%, var(--accent, rgba(227,25,55,.3)), transparent 45%);
+      opacity: .85;
+    }
+
+    .day::after {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border: 1px dashed rgba(255,255,255,.12);
+      border-radius: calc(var(--radius) - 7px);
+      pointer-events: none;
+    }
+
+    .day:not([disabled]) { cursor: pointer; }
+
+    .day:not([disabled]):hover {
+      z-index: 2;
+      transform: translateY(-5px) rotate(-.4deg);
+      border-color: rgba(119, 227, 157, .58);
+      box-shadow: 0 19px 42px rgba(0, 0, 0, .32), 0 0 0 3px rgba(227, 25, 55, .1);
+    }
+
+    .day:not([disabled]):focus-visible,
+    .copy-button:focus-visible,
+    .close-button:focus-visible {
+      outline: 3px solid var(--cream);
+      outline-offset: 3px;
+    }
+
+    .day[disabled] {
+      cursor: not-allowed;
+      color: #aa9999;
+      filter: saturate(.4);
+      background: linear-gradient(155deg, rgba(47, 54, 48, .9), rgba(24, 15, 17, .97));
+      box-shadow: none;
+    }
+
+    .day-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+      padding: 1rem;
+    }
+
+    .day-top { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; }
+    .day-number { font-size: clamp(2rem, 4vw, 3.25rem); font-weight: 900; line-height: 1; letter-spacing: -.06em; }
+    .lock { width: 1.08rem; height: 1.08rem; margin-top: .16rem; color: #bcaeae; }
+    .gift { width: 1.08rem; height: 1.08rem; margin-top: .16rem; color: var(--green-bright); }
+
+    .day-title {
+      display: -webkit-box;
+      overflow: hidden;
+      margin: 1.3rem 0 0;
+      color: #f8e9e3;
+      font-size: .86rem;
+      font-weight: 750;
+      line-height: 1.25;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .day[disabled] .day-title { color: #9d8e8e; }
+
+    .day:nth-child(4n + 1) { --accent: rgba(227,25,55,.4); }
+    .day:nth-child(4n + 2) { --accent: rgba(24,134,75,.42); }
+    .day:nth-child(4n + 3) { --accent: rgba(255,82,104,.3); }
+    .day:nth-child(4n) { --accent: rgba(119,227,157,.28); }
+
+    .tip {
+      margin: 1.5rem 0 0;
+      padding: 1rem 1.15rem;
+      border-left: 3px solid var(--red-bright);
+      border-radius: 0 12px 12px 0;
+      color: var(--muted);
+      background: rgba(227, 25, 55, .08);
+    }
+
+    .tip strong { color: var(--red-bright); }
+
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: .75rem 1.5rem;
+      margin-top: 2.2rem;
+      padding-top: 1.2rem;
+      border-top: 1px solid var(--line);
+      color: #b9aaa7;
+      font-size: .88rem;
+    }
+
+    dialog {
+      width: min(760px, calc(100% - 1.5rem));
+      max-height: min(88vh, 820px);
+      margin: auto;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid rgba(119, 227, 157, .34);
+      border-radius: 24px;
+      color: var(--text);
+      background: #0d2117;
+      box-shadow: var(--shadow), 0 0 0 1px rgba(255,255,255,.03) inset;
+    }
+
+    dialog::backdrop { background: rgba(10, 1, 3, .84); backdrop-filter: blur(7px); }
+
+    .modal-shell { display: flex; max-height: min(88vh, 820px); flex-direction: column; }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1.25rem 1.25rem .9rem;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(110deg, rgba(227,25,55,.18), rgba(24,134,75,.12));
+    }
+
+    .modal-kicker { margin: 0 0 .3rem; color: var(--red-bright); font-weight: 850; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; }
+    .modal-title { margin: 0; font-size: clamp(1.35rem, 4vw, 2rem); line-height: 1.15; }
+
+    .close-button {
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
+      width: 2.7rem;
+      height: 2.7rem;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      color: var(--text);
+      background: rgba(255,255,255,.05);
+      cursor: pointer;
+    }
+    .close-button:hover { background: rgba(255,255,255,.12); }
+    .close-button svg { width: 1.2rem; height: 1.2rem; }
+
+    .modal-body { overflow: auto; padding: 1.25rem; }
+
+    .purpose {
+      margin: 0 0 1rem;
+      color: var(--muted);
+    }
+
+    .prompt-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: .5rem;
+      color: #e8d8d1;
+      font-size: .82rem;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .prompt-box {
+      margin: 0;
+      padding: 1.1rem;
+      overflow-wrap: anywhere;
+      border: 1px solid rgba(119, 227, 157, .26);
+      border-radius: 15px;
+      color: #fff9f5;
+      background: #07150f;
+      font: 500 .98rem/1.62 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      white-space: pre-wrap;
+      user-select: text;
+    }
+
+    .placeholder-note {
+      margin: .75rem 0 0;
+      color: #c6b7b2;
+      font-size: .86rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: .8rem;
+      padding: .9rem 1.25rem 1.25rem;
+      border-top: 1px solid var(--line);
+    }
+
+    .copy-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .55rem;
+      min-height: 3rem;
+      padding: .72rem 1.05rem;
+      border: 0;
+      border-radius: 12px;
+      color: #07130c;
+      background: linear-gradient(110deg, var(--green-bright), #b8f4c9);
+      box-shadow: 0 8px 25px rgba(24, 134, 75, .24);
+      cursor: pointer;
+      font-weight: 900;
+    }
+
+    .copy-button:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .copy-button svg { width: 1.1rem; height: 1.1rem; }
+    .copy-status { min-height: 1.4em; margin: 0; color: var(--green-bright); font-size: .88rem; }
+
+    .sr-only {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+    }
+
+    @media (max-width: 900px) {
+      .calendar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .ornament { display: none; }
+      .hero { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 620px) {
+      .page-shell { width: min(100% - 1rem, 1180px); padding-top: 1.5rem; }
+      .calendar { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
+      .day { min-height: 122px; border-radius: 17px; }
+      .day-content { padding: .8rem; }
+      .day-title { font-size: .75rem; }
+      .status-bar { align-items: flex-start; }
+      .modal-actions { align-items: stretch; flex-direction: column-reverse; }
+      .copy-button { width: 100%; }
+    }
+
+    @media (max-width: 380px) {
+      .calendar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+    }
+
+    @media print {
+      body { color: #111; background: #fff; }
+      body::before, .ornament, .status-bar, .tip, dialog { display: none; }
+      .page-shell { width: 100%; padding: 0; }
+      h1 span { color: #111; }
+      .intro, footer { color: #333; }
+      .calendar { grid-template-columns: repeat(4, 1fr); }
+      .day, .day[disabled] { min-height: 110px; color: #111; background: #fff; border: 1px solid #999; box-shadow: none; filter: none; }
+      .day-title, .day[disabled] .day-title { color: #222; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#calendar">Skip to calendar</a>
+
+  <main class="page-shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">A prompt a day</p>
+        <h1>24 Days of <span>Copilot</span></h1>
+        <p class="intro">Open one door each day and copy a practical, beginner-friendly prompt. Replace the values in <strong>[square brackets]</strong>, paste the prompt into Copilot, and make it your own.</p>
+      </div>
+      <div class="ornament" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M32 5v54M12 15l40 34M52 15 12 49M8 32h48"/>
+          <path d="m32 5-5 7m5-7 5 7M32 59l-5-7m5 7 5-7M8 32l7-5m-7 5 7 5M56 32l-7-5m7 5-7 5"/>
+          <circle cx="32" cy="32" r="7"/>
+        </svg>
+      </div>
+    </header>
+
+    <section class="status-bar" aria-label="Calendar status">
+      <p class="status-copy" id="statusCopy"><strong>Checking today’s doors…</strong></p>
+      <div class="legend" aria-label="Legend">
+        <span><i class="dot dot-open" aria-hidden="true"></i> Available</span>
+        <span><i class="dot dot-locked" aria-hidden="true"></i> Coming up</span>
+      </div>
+    </section>
+
+    <section class="calendar" id="calendar" aria-label="24-day Copilot prompt Advent calendar"></section>
+
+    <p class="tip"><strong>Prompting tip:</strong> Copilot works best when you provide a clear goal, useful context, the output format you want, and any limits it should respect. Review the result before using or sharing it.</p>
+
+    <footer>
+      <span>Made for learning, sharing, and adapting.</span>
+      <span>Self-contained • Offline-ready • No data collection</span>
+    </footer>
+  </main>
+
+  <dialog id="promptDialog" aria-labelledby="modalTitle" aria-describedby="modalPurpose">
+    <div class="modal-shell">
+      <header class="modal-header">
+        <div>
+          <p class="modal-kicker" id="modalKicker">Day 1</p>
+          <h2 class="modal-title" id="modalTitle">Prompt title</h2>
+        </div>
+        <button class="close-button" id="closeDialog" type="button" aria-label="Close prompt">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <div class="modal-body">
+        <p class="purpose" id="modalPurpose"></p>
+        <div class="prompt-label"><span>Copy-ready prompt</span><span id="promptNumber"></span></div>
+        <pre class="prompt-box" id="promptText" tabindex="0"></pre>
+        <p class="placeholder-note">Replace any <strong>[square-bracketed placeholders]</strong> before sending. If your Copilot supports work content, attach or link only the material you are allowed to use.</p>
+      </div>
+      <footer class="modal-actions">
+        <p class="copy-status" id="copyStatus" role="status" aria-live="polite"></p>
+        <button class="copy-button" id="copyPrompt" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+          <span>Copy prompt</span>
+        </button>
+      </footer>
+    </div>
+  </dialog>
+
+  <script>
+    "use strict";
+
+    const prompts = [
+      {
+        day: 1,
+        title: "Turn a document into a useful summary",
+        purpose: "Get the essentials without losing decisions, risks, or actions.",
+        prompt: `Summarize [FILE OR DOCUMENT NAME] for [AUDIENCE].\n\nStart with a five-bullet executive summary. Then provide:\n- key facts and decisions;\n- action items with owner and due date, using “Not stated” where missing;\n- risks, dependencies, and unanswered questions;\n- a short “What this means for [AUDIENCE]” section.\n\nUse only the supplied document. Distinguish facts from assumptions and cite the relevant section or page where possible.`
+      },
+      {
+        day: 2,
+        title: "Prepare for a meeting",
+        purpose: "Walk into a meeting with a clear objective, questions, and desired outcomes.",
+        prompt: `Help me prepare for [MEETING NAME] on [DATE] with [PARTICIPANTS OR ROLES].\n\nContext: [PASTE CONTEXT OR REFERENCE MATERIAL].\n\nCreate a one-page brief with:\n- the meeting objective;\n- what each participant is likely to care about, based only on the provided context;\n- a 30-minute agenda;\n- five high-value questions;\n- decisions or commitments to seek;\n- likely risks or objections and calm responses;\n- the ideal next step.\n\nMark anything not supported by the context as an assumption.`
+      },
+      {
+        day: 3,
+        title: "Extract decisions and actions",
+        purpose: "Convert messy notes or a transcript into an accountable follow-up.",
+        prompt: `Review [MEETING NOTES OR TRANSCRIPT] and separate the content into:\n1. Decisions made\n2. Action items\n3. Open questions\n4. Risks or blockers\n5. Parking-lot topics\n\nFor every action, show: action, owner, due date, and source wording. Use “Unassigned” or “No date stated” rather than guessing. End with a concise follow-up message I can send to the attendees for confirmation.`
+      },
+      {
+        day: 4,
+        title: "Draft a professional email",
+        purpose: "Create a clear message that is easy for the recipient to act on.",
+        prompt: `Draft a [INTERNAL OR EXTERNAL] email to [AUDIENCE] about [TOPIC].\n\nMy goal: [DESIRED OUTCOME].\nContext the reader needs: [CONTEXT].\nRequired call to action: [ACTION AND DATE].\nTone: [FRIENDLY / DIRECT / CONSULTATIVE / FORMAL].\n\nUse a specific subject line, lead with the purpose, keep the body under [WORD COUNT] words, and end with the next step. Do not invent facts, dates, commitments, or names.`
+      },
+      {
+        day: 5,
+        title: "Compare two documents",
+        purpose: "Find meaningful differences, conflicts, and missing information.",
+        prompt: `Compare [DOCUMENT A] with [DOCUMENT B] for [PURPOSE].\n\nCreate a table with: topic, Document A, Document B, material difference, and recommended follow-up. Pay particular attention to scope, roles, dates, costs, controls, assumptions, and obligations.\n\nAfter the table, list:\n- contradictions that require a decision;\n- information present in only one document;\n- possible version or currency issues;\n- the five most important questions to resolve.\n\nQuote or cite the relevant sections. Do not treat silence as agreement.`
+      },
+      {
+        day: 6,
+        title: "Create an executive brief",
+        purpose: "Turn detailed material into a decision-ready page for leaders.",
+        prompt: `Turn [SOURCE MATERIAL] into a one-page executive brief for [EXECUTIVE AUDIENCE].\n\nUse these headings:\n- Decision or attention required\n- Why this matters now\n- Current situation\n- Options and trade-offs\n- Recommended path\n- Top risks and mitigations\n- Immediate next steps\n\nKeep it concise and plain-language. Preserve exact figures and dates. Separate evidence from recommendation, and state any important gaps.`
+      },
+      {
+        day: 7,
+        title: "Build a practical project plan",
+        purpose: "Move from an idea to phased work with ownership and checkpoints.",
+        prompt: `Create a practical project plan for [PROJECT OR INITIATIVE].\n\nGoal: [TARGET OUTCOME].\nDeadline or horizon: [DATE OR PERIOD].\nKnown constraints: [BUDGET / PEOPLE / TECHNOLOGY / COMPLIANCE / OTHER].\n\nStructure the plan into phases. For each phase include outcomes, activities, owner role, dependencies, deliverables, risks, and an exit criterion. Add a milestone table, a lightweight RACI, and the first five actions to start this week. Clearly label assumptions.`
+      },
+      {
+        day: 8,
+        title: "Identify risks before they become issues",
+        purpose: "Create a prioritized risk register with concrete mitigations.",
+        prompt: `Act as a constructive risk reviewer for [PROJECT, CHANGE, OR PROPOSAL]. Use [SOURCE MATERIAL] as context.\n\nCreate a risk register with: risk, cause, consequence, likelihood, impact, early warning sign, mitigation, contingency, and owner role. Use High/Medium/Low ratings and explain each High rating in one sentence.\n\nInclude delivery, adoption, security, privacy, compliance, operational, and dependency risks where relevant. Do not invent controls that are not in the source. End with the three risks that need attention first and why.`
+      },
+      {
+        day: 9,
+        title: "Design a workshop",
+        purpose: "Create an engaging session that ends with tangible outputs.",
+        prompt: `Design a [DURATION]-minute workshop on [TOPIC] for [AUDIENCE].\n\nThe workshop must achieve: [OUTCOMES].\nParticipants already know: [STARTING KNOWLEDGE].\nConstraints: [REMOTE / IN-PERSON / GROUP SIZE / TOOLS].\n\nProvide objectives, pre-work, a timed agenda, facilitator instructions, activities, discussion questions, materials, and expected outputs. Include an opening check-in, one interactive exercise, a decision point, and a closing commitment. Add a short follow-up plan and success measure.`
+      },
+      {
+        day: 10,
+        title: "Create a clear RACI",
+        purpose: "Clarify who decides, does, contributes, and stays informed.",
+        prompt: `Create a RACI for [PROCESS OR PROJECT] using these roles: [ROLE LIST].\n\nFirst identify the key activities and decisions. Then build a table with one Accountable role per row and as few Responsible roles as practical. Highlight gaps, overloaded roles, unclear decision rights, and likely handoff problems.\n\nAfter the table, propose three clarifications the team should agree on. Do not assign named individuals unless I provide them; use role names.`
+      },
+      {
+        day: 11,
+        title: "Turn requirements into user stories",
+        purpose: "Translate business needs into testable delivery items.",
+        prompt: `Convert [BUSINESS REQUIREMENTS OR NOTES] into a prioritized backlog of user stories.\n\nFor each item include:\n- “As a [ROLE], I want [CAPABILITY], so that [VALUE]”;\n- acceptance criteria in Given/When/Then format;\n- priority and rationale;\n- dependencies;\n- open questions;\n- non-functional needs such as accessibility, security, privacy, performance, or support.\n\nSplit stories that are too broad. Do not invent business rules; mark missing rules as questions.`
+      },
+      {
+        day: 12,
+        title: "Improve a process",
+        purpose: "Find bottlenecks and design a realistic future state.",
+        prompt: `Analyze this process: [PROCESS DESCRIPTION, NOTES, OR DIAGRAM].\n\nMap the current state as numbered steps, showing role, input, output, system, wait time, and pain point where known. Identify duplication, delays, unclear ownership, manual rework, control gaps, and failure points.\n\nPropose a simpler future state with quick wins and longer-term changes. For each recommendation, show expected benefit, effort, risk, and prerequisite. Finish with metrics that would prove the process improved. Keep unknowns visible.`
+      },
+      {
+        day: 13,
+        title: "Review a policy for completeness",
+        purpose: "Check whether a draft is usable, governable, and ready to publish.",
+        prompt: `Review [POLICY OR STANDARD] for clarity and completeness. Do not rewrite it yet.\n\nAssess whether it clearly covers: purpose, scope, definitions, roles, mandatory controls, process, exceptions, evidence, monitoring, enforcement, review cycle, and related documents.\n\nReturn:\n- strengths;\n- ambiguous or conflicting statements;\n- missing sections or controls;\n- language that may be difficult to follow;\n- questions for the policy owner;\n- a prioritized improvement list.\n\nCite the exact clause for every observation and avoid giving legal advice.`
+      },
+      {
+        day: 14,
+        title: "Plan information architecture",
+        purpose: "Organize content so people can find, manage, and govern it.",
+        prompt: `Propose an information architecture for [BUSINESS AREA OR CONTENT SET].\n\nUsers: [KEY USER GROUPS].\nContent: [CONTENT TYPES].\nImportant tasks: [TOP TASKS].\nConstraints: [RETENTION / SECURITY / OWNERSHIP / VOLUME / LANGUAGES].\n\nRecommend a simple hierarchy, navigation, metadata fields, content types, naming rules, ownership model, lifecycle states, and search or filtering approach. Include a small example taxonomy and explain what should not become a folder or metadata value. List assumptions and validation questions before recommending implementation.`
+      },
+      {
+        day: 15,
+        title: "Create a governance baseline",
+        purpose: "Define minimum controls without turning governance into unnecessary bureaucracy.",
+        prompt: `Create a proportionate governance baseline for [PLATFORM, SERVICE, OR PROGRAM].\n\nCover scope, guiding principles, roles, provisioning, naming, access, data classification, lifecycle, review, monitoring, support, exceptions, and change control. For each control show: purpose, owner role, minimum requirement, evidence, review frequency, and consequence of non-compliance.\n\nProvide three maturity levels—Essential, Managed, and Advanced—and recommend a starting level for [ORGANIZATION TYPE OR TEAM], with assumptions and trade-offs.`
+      },
+      {
+        day: 16,
+        title: "Plan a safe rollout",
+        purpose: "Introduce a new capability in waves with clear readiness and rollback criteria.",
+        prompt: `Create a phased rollout plan for [PRODUCT, POLICY, OR CHANGE] for [USER POPULATION].\n\nInclude discovery, readiness, pilot, wave deployment, adoption, support, and optimization. For each phase define audience, entry criteria, activities, communications, training, success measures, risks, exit criteria, and rollback or pause conditions.\n\nAdd a pilot participant profile, a go/no-go checklist, and a 30-60-90 day view. Keep technical readiness and user readiness separate.`
+      },
+      {
+        day: 17,
+        title: "Draft a communication plan",
+        purpose: "Give each audience the right message, channel, timing, and action.",
+        prompt: `Create a communication plan for [CHANGE OR INITIATIVE].\n\nAudiences: [AUDIENCE GROUPS].\nLaunch date: [DATE].\nDesired behaviors: [BEHAVIORS].\n\nBuild a table with audience, what they care about, key message, sender role, channel, timing, call to action, and feedback route. Include awareness, preparation, launch, and reinforcement messages. Draft one short announcement and one manager talking-points note. Avoid hype and state clearly what is changing, what is not, and where to get help.`
+      },
+      {
+        day: 18,
+        title: "Create a decision matrix",
+        purpose: "Compare options transparently instead of choosing by instinct.",
+        prompt: `Help me evaluate these options for [DECISION]: [OPTION LIST].\n\nUse these criteria: [CRITERIA], or propose criteria for my approval if they are missing. Assign a percentage weight to each criterion totaling 100%. Score every option from 1 to 5 using only the evidence I provide: [EVIDENCE].\n\nShow the weighted matrix, explain each score, run a simple sensitivity check on the top two criteria, and identify missing evidence. Recommend an option only if the evidence supports it; otherwise recommend the next validation step.`
+      },
+      {
+        day: 19,
+        title: "Turn content into a presentation",
+        purpose: "Build a coherent story rather than a collection of slides.",
+        prompt: `Create a [NUMBER]-slide presentation outline from [SOURCE MATERIAL] for [AUDIENCE].\n\nGoal: [INFORM / DECIDE / ALIGN / TRAIN].\n\nFor each slide provide a message-led title, the one key point, up to four supporting bullets, and a suggested visual. Include an opening that establishes relevance, a logical narrative, one slide on risks or trade-offs, and a final call to action. Add speaker notes for complex slides. Do not invent figures, quotes, customer examples, or outcomes.`
+      },
+      {
+        day: 20,
+        title: "Review and improve code",
+        purpose: "Get a focused code review with concrete, prioritized fixes.",
+        prompt: `Review the following [LANGUAGE / FRAMEWORK] code for correctness, readability, maintainability, security, performance, accessibility, and testability:\n\n[PASTE CODE]\n\nFirst explain what the code appears to do. Then list findings by severity—Critical, High, Medium, Low—with file or line references where possible. For each finding explain the impact and show a minimal correction. End with a refactored example and a focused test plan. Preserve intended behavior, state assumptions, and do not add dependencies without explaining why.`
+      },
+      {
+        day: 21,
+        title: "Troubleshoot systematically",
+        purpose: "Move from symptoms to evidence-based diagnosis and safe next steps.",
+        prompt: `Help me troubleshoot [PROBLEM].\n\nExpected behavior: [EXPECTED].\nActual behavior: [ACTUAL].\nEnvironment and version: [ENVIRONMENT].\nRecent changes: [CHANGES].\nError messages or logs: [ERRORS].\nWhat I already tried: [ATTEMPTS].\n\nCreate a ranked list of hypotheses. For each, give the supporting clue, a safe diagnostic step, the expected result, and what to do next. Start with low-risk checks. Separate diagnosis from remediation, preserve evidence, and flag any step that could cause downtime, data loss, or a security impact.`
+      },
+      {
+        day: 22,
+        title: "Research a topic with evidence",
+        purpose: "Get a source-backed briefing that makes uncertainty visible.",
+        prompt: `Research [TOPIC OR QUESTION] for [AUDIENCE AND PURPOSE].\n\nScope: [REGION / INDUSTRY / DATE RANGE / OTHER LIMITS].\n\nProvide a concise answer first, followed by key findings, areas of agreement, conflicting evidence, practical implications, and unanswered questions. Prefer primary and current sources. For every important claim, cite the source and publication date. Distinguish fact, expert opinion, and your inference. End with a source table showing authority, relevance, date, and any limitation.`
+      },
+      {
+        day: 23,
+        title: "Plan the week ahead",
+        purpose: "Turn commitments into a realistic, prioritized plan.",
+        prompt: `Help me plan the week of [DATE] using [TASK LIST, CALENDAR, OR COMMITMENTS].\n\nIdentify fixed commitments, deadlines, preparation work, dependencies, and follow-ups. Group the remaining work into Must, Should, and Could. Propose realistic focus blocks, allowing buffer for interruptions and avoiding double-booking.\n\nReturn a weekly plan, the top three outcomes, people I need to contact, meeting preparation tasks, and risks to the plan. Flag anything that needs clarification rather than guessing priority or duration.`
+      },
+      {
+        day: 24,
+        title: "Turn an idea into a reusable playbook",
+        purpose: "Package successful work so another person can repeat it confidently.",
+        prompt: `Turn [PROCESS, PROJECT EXPERIENCE, OR SET OF NOTES] into a reusable playbook for [AUDIENCE].\n\nInclude: purpose, when to use it, prerequisites, roles, step-by-step method, decision points, templates or checklists, quality criteria, common mistakes, exception handling, measures of success, and maintenance ownership.\n\nUse clear headings and action-oriented language. Separate mandatory steps from optional guidance. Add a one-page quick-start checklist and a short example using fictional, non-sensitive data. Identify any gaps that must be validated before publication.`
+      }
+    ];
+
+    const calendar = document.getElementById("calendar");
+    const statusCopy = document.getElementById("statusCopy");
+    const dialog = document.getElementById("promptDialog");
+    const modalKicker = document.getElementById("modalKicker");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalPurpose = document.getElementById("modalPurpose");
+    const promptNumber = document.getElementById("promptNumber");
+    const promptText = document.getElementById("promptText");
+    const copyPrompt = document.getElementById("copyPrompt");
+    const copyStatus = document.getElementById("copyStatus");
+    const closeDialog = document.getElementById("closeDialog");
+    let lastTrigger = null;
+
+    const lockIcon = `<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>`;
+    const giftIcon = `<svg class="gift" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9h18v4H3zM5 13h14v8H5zM12 9v12M12 9H8.5A2.5 2.5 0 1 1 11 6.5V9Zm0 0h3.5A2.5 2.5 0 1 0 13 6.5V9Z"/></svg>`;
+
+    function getAvailability(day, now = new Date()) {
+      const isDecember = now.getMonth() === 11;
+      if (!isDecember) return { available: true, preview: true };
+      return { available: day <= Math.min(now.getDate(), 24), preview: false };
+    }
+
+    function renderCalendar(now = new Date()) {
+      calendar.replaceChildren();
+      const isDecember = now.getMonth() === 11;
+      const openThrough = isDecember ? Math.min(now.getDate(), 24) : 24;
+
+      if (isDecember) {
+        statusCopy.innerHTML = openThrough >= 24
+          ? `<strong>All 24 doors are open.</strong> Revisit any prompt whenever you like.`
+          : `<strong>${openThrough} ${openThrough === 1 ? "door is" : "doors are"} open.</strong> Future days unlock automatically using your local date.`;
+      } else {
+        statusCopy.innerHTML = `<strong>Preview mode:</strong> it is not December, so all doors are open for browsing. During December, future days lock automatically.`;
+      }
+
+      prompts.forEach((item) => {
+        const state = getAvailability(item.day, now);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "day";
+        button.dataset.day = String(item.day);
+        button.disabled = !state.available;
+        button.setAttribute("aria-label", state.available
+          ? `Day ${item.day}: ${item.title}. Open prompt.`
+          : `Day ${item.day}: locked until December ${item.day}.`);
+        button.innerHTML = `
+          <span class="day-content">
+            <span class="day-top">
+              <span class="day-number" aria-hidden="true">${item.day}</span>
+              ${state.available ? giftIcon : lockIcon}
+            </span>
+            <span class="day-title">${state.available ? item.title : `Unlocks December ${item.day}`}</span>
+          </span>`;
+
+        if (state.available) {
+          button.addEventListener("click", () => openPrompt(item, button));
+        } else {
+          button.title = `Unlocks December ${item.day}`;
+        }
+        calendar.appendChild(button);
+      });
+    }
+
+    function openPrompt(item, trigger) {
+      lastTrigger = trigger;
+      modalKicker.textContent = `Day ${item.day}`;
+      modalTitle.textContent = item.title;
+      modalPurpose.textContent = item.purpose;
+      promptNumber.textContent = `${item.day} / 24`;
+      promptText.textContent = item.prompt;
+      copyStatus.textContent = "";
+      dialog.showModal();
+      closeDialog.focus();
+    }
+
+    function fallbackCopy(text) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      textarea.style.pointerEvents = "none";
+      document.body.appendChild(textarea);
+      textarea.select();
+      textarea.setSelectionRange(0, textarea.value.length);
+      let copied = false;
+      try { copied = document.execCommand("copy"); } catch (error) { copied = false; }
+      textarea.remove();
+      return copied;
+    }
+
+    async function copyCurrentPrompt() {
+      const text = promptText.textContent;
+      let copied = false;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        } else {
+          copied = fallbackCopy(text);
+        }
+      } catch (error) {
+        copied = fallbackCopy(text);
+      }
+
+      if (copied) {
+        copyStatus.textContent = "Prompt copied to your clipboard.";
+        copyPrompt.querySelector("span").textContent = "Copied!";
+        window.setTimeout(() => {
+          copyPrompt.querySelector("span").textContent = "Copy prompt";
+        }, 1800);
+      } else {
+        copyStatus.textContent = "Automatic copy was blocked. Select the prompt text and copy it manually.";
+        promptText.focus();
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(promptText);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+    }
+
+    copyPrompt.addEventListener("click", copyCurrentPrompt);
+    closeDialog.addEventListener("click", () => dialog.close());
+
+    dialog.addEventListener("click", (event) => {
+      const bounds = dialog.getBoundingClientRect();
+      const outside = event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom;
+      if (outside) dialog.close();
+    });
+
+    dialog.addEventListener("close", () => {
+      copyStatus.textContent = "";
+      if (lastTrigger) lastTrigger.focus();
+    });
+
+    renderCalendar();
+  </script>
+</body>
+</html>

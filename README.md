@@ -18,6 +18,7 @@ A growing collection of focused utilities by Quiriën Maduro. Each tool has its 
 | Block Stack | Stack falling blocks and clear lines. | Games | [Instructions and source](tools/block-stack/) |
 | Coffee Break Countdown | A coffee-themed countdown for breaks and presentations. | Utilities | [Instructions and source](tools/coffee-break-countdown/) |
 | Prize Wheel | Draw winners, manage prize quantities, and export results. | Fun & events | [Instructions and source](tools/prize-wheel/) |
+| Copilot Advent Calendar | Discover 24 daily prompts in a festive countdown. | Fun & events | [Instructions and source](tools/copilot-advent-calendar/) |
 
 ## Use in your browser — no download
 
@@ -41,6 +42,7 @@ HTML Preview is a third-party service and requires internet access to load the t
 
 ## Fun & Events
 
+- [Open Copilot Advent Calendar](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/copilot-advent-calendar/index.html) — 24 days of prompts for work and learning.
 - [Open Prize Wheel](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/prize-wheel/index.html)
 - [Open Coffee Break Countdown](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/coffee-break-countdown/index.html)
 
@@ -57,7 +59,7 @@ Download this repository using **Code → Download ZIP**, extract it, and open t
 
 ## Collection status
 
-This public collection contains ten tools. Additional tools will be added after review.
+This public collection contains eleven tools. Additional tools will be added after review.
 
 ## License
 
