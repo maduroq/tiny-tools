@@ -50,7 +50,7 @@ HTML Preview is a third-party service and requires internet access to load the t
 ## Utility & Productivity
 
 - [Open Private Image Resizer](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/private-image-resizer/index.html)
-- [Download PDF to PNG](https://github.com/maduroq/tiny-tools/raw/refs/heads/main/tools/pdf-to-png/index.html) — Open the downloaded HTML file to convert pages offline. [Instructions](tools/pdf-to-png/)
+- [Open PDF to PNG](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/pdf-to-png/index.html)
 - [Open Outlook AQS · Offline Cheatsheet](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/outlook-aqs-cheatsheet/index.html)
 - [Open Post Polish](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/post-polish/index.html)
 - [Open URL Polish](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/url-polish/index.html)
