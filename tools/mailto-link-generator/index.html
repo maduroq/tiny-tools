@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Create mailto links from reusable email templates. A standalone Maduroq Tiny Tool.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Mailto Link Generator · Maduroq Tiny Tools</title>
+<script>
+const scheme = matchMedia('(prefers-color-scheme: dark)');
+function preference(key, options) {
+  try {
+    const value = localStorage.getItem('ml-' + key);
+    if (options.includes(value)) return value;
+  } catch {}
+  return 'auto';
+}
+let theme = preference('theme', ['dark', 'light']);
+let language = preference('lang', ['nl', 'en']);
+function setTheme() {
+  document.documentElement.dataset.theme = theme === 'auto' ? (scheme.matches ? 'dark' : 'light') : theme;
+}
+setTheme();
+scheme.addEventListener('change', setTheme);
+</script>
+<style>
+:root{
+  color-scheme:light;
+  --teal:#15313f;--orange:#ce4720;--cream:#f3e9df;--pink:#c89ec4;--black:#121312;
+  --bg:#f8f3ec;--panel:#fffefa;--field:#fff;--line:#dedbd4;--edge:#cdcfcf;
+  --text:var(--teal);--ink:#24353d;--muted:#586976;--accent:#bb3e18;
+  --tint:#f5e9f3;--plum:#713966;--focus:#99508e;--shadow:0 3px 6px #39241206,0 9px 24px #39241204;
+}
+:root[data-theme=dark]{
+  color-scheme:dark;--bg:#10191e;--panel:#192a33;--field:#12212a;--line:#35464e;--edge:#52616a;
+  --text:#fbf2e9;--ink:#ecf0f3;--muted:#b4c3cb;--accent:#ff9571;--tint:#482f47;--plum:#efc9e8;
+  --focus:var(--pink);--shadow:none;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+main{width:min(1152px,92%);margin:auto}
+h1,h2,h3,p{margin:0}
+svg{display:block;flex:none}
+.icon{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button{border:none;background:none;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:650;border-radius:8px}
+button:hover{color:var(--accent)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.row,header,.brand,.controls,.switch,.bar,h2,h3,footer,.picker,.fieldHead{display:flex;align-items:center;gap:10px}
+header,.bar,.fieldHead,footer{justify-content:space-between}
+header{padding:21px 0 17px;border-bottom:1px solid var(--line)}
+.brand{font-size:12px;letter-spacing:.13em;font-weight:800;text-transform:uppercase}
+.brand i{color:var(--accent);font-style:normal;font-size:16px}
+.mark{display:grid;place-items:center;width:40px;height:40px;background:var(--teal);color:white;letter-spacing:-.06em;font-weight:750;font-size:20px;text-transform:none;border-radius:11px}
+[data-theme=dark] .mark{background:var(--cream);color:var(--teal)}
+.switch,.picker{border:1px solid var(--line);border-radius:11px;background:var(--panel);height:40px}
+.switch{padding:3px;gap:2px}
+.switch button{height:32px;width:36px;color:var(--muted)}
+.switch button:hover{background:var(--bg);color:var(--accent)}
+.switch button[aria-pressed=true]{color:var(--panel);background:var(--text)}
+.picker{position:relative;padding:0 12px;gap:8px;font-weight:650;font-size:14px}
+.picker:is(:hover,[aria-expanded=true]){border-color:var(--accent);color:var(--accent)}
+.picker .icon:last-of-type{width:15px}
+.picker[aria-expanded=true] .icon:last-of-type{transform:rotate(180deg)}
+.menu{position:fixed;z-index:10;width:232px;max-width:calc(100vw - 20px);
+  overflow:auto;overscroll-behavior:contain;padding:6px;border-radius:14px;background:var(--panel);
+  border:1px solid var(--edge);box-shadow:0 12px 32px #071d2b26,0 3px 8px #071d2b0d}
+[data-theme=dark] .menu{box-shadow:0 12px 34px #0006}
+.menu button{display:flex;width:100%;justify-content:flex-start;padding:10px 12px;gap:12px;
+  font-weight:550;font-size:14px;text-align:left;line-height:1.45;color:var(--text)}
+.menu .icon,.code{width:18px;height:18px;color:var(--muted)}
+.code{font-size:12px;font-weight:700;text-align:center}
+.menu button[aria-checked=true]{background:var(--tint);color:var(--plum)}
+.menu .tick{visibility:hidden;margin-left:auto}
+.menu [aria-checked=true] .tick{visibility:visible}
+.menu button:is(:hover,:focus-visible){background:var(--bg);color:var(--accent)}
+.menu button:is(:hover,:focus-visible,[aria-checked=true]) :is(.icon,.code){color:inherit}
+.menu button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.menu hr{margin:5px 8px;border:0;border-top:1px solid var(--line)}
+@media(pointer:coarse){.menu button{min-height:46px}}
+#help{width:36px;height:40px}
+#help svg{width:22px;height:22px}
+.hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:31px 0}
+h1{font-size:clamp(36px,4.2vw,56px);font-weight:770;line-height:1.09;letter-spacing:-.057em}
+h1 span:last-child{color:var(--orange)}
+.hero p{font-size:17px;margin-top:8px;color:var(--muted)}
+.plane{width:28%;height:100px;margin-right:2%;color:var(--text)}
+.layout{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:start}
+section{min-width:0}
+.panel,dialog{border:1px solid var(--line);background:var(--panel);border-radius:18px;box-shadow:var(--shadow);padding:24px 26px}
+h2,h3{font-size:21px;letter-spacing:-.035em;line-height:1.3}
+h2 svg.icon,h3 svg.icon{width:22px;height:22px;color:var(--accent)}
+h3{font-size:18px}
+.bar{margin-bottom:19px;flex-wrap:wrap}
+#templates{height:35px;font-size:13px;border-radius:8px;background:var(--field)}
+#templates:not(:hover)[aria-expanded=false]{border-color:var(--edge)}
+#templates svg.icon{width:16px}
+.field{margin-top:14px;min-width:0}
+.fieldHead,label{font-size:14px;font-weight:650}
+label{display:block}
+input,textarea{width:100%;display:block;min-width:0;border:1px solid var(--edge);background:var(--field);color:var(--ink);border-radius:9px;padding:10px 12px;margin-top:6px;line-height:1.45}
+textarea{resize:vertical;min-height:110px;overflow-wrap:anywhere}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
+input[aria-invalid=true]{border-color:var(--accent)}
+.small{font-size:13px;color:var(--muted);gap:6px}
+.small .icon{width:16px;height:16px}
+#insert{color:var(--accent)}
+#insert:hover{text-decoration:underline}
+#body{min-height:182px;field-sizing:content;max-height:60vh}
+.vars{border-top:1px solid var(--line);padding-top:18px;margin-top:20px}
+.vars .bar{margin-bottom:13px}
+#variables{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:13px}
+#variables label{color:var(--plum);font:600 13px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+#variables input{font:400 15px/1.4 system-ui,sans-serif}
+.hint,.warning{font-size:13px;color:var(--muted);margin-top:8px;overflow-wrap:anywhere}
+.warning{color:var(--accent);font-weight:550}
+#output{display:grid;gap:20px;min-width:0}
+.letter{position:relative;overflow:hidden;padding-top:29px}
+.letter:before{content:"";position:absolute;inset:0 0 auto;height:6px;background:repeating-linear-gradient(-50deg,var(--teal) 0 14px,var(--cream) 14px 23px,var(--orange) 23px 37px,var(--cream) 37px 46px)}
+.letter .bar{margin-bottom:18px}
+.live{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px;font-weight:600}
+.live:before{content:"";border-radius:50%;width:7px;height:7px;background:#279577;box-shadow:0 0 0 4px #2795771b}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;font-size:14px;margin:0;padding-bottom:16px;border-bottom:1px solid var(--line)}
+dt{color:var(--muted)}
+dd{margin:0;overflow-wrap:anywhere;color:var(--ink)}
+#subjectPreview{font-weight:650}
+#messagePreview{margin-top:15px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;min-height:140px;max-height:45vh;overflow:auto;color:var(--ink)}
+mark{background:var(--tint);color:var(--plum);border-radius:4px;padding:1px 3px}
+mark.missing{background:#ffdfcd;color:#8e341c}
+.linkPanel{background:var(--teal);color:white;border-color:#264758;padding-top:22px;padding-bottom:21px}
+.linkPanel .bar{margin-bottom:13px}
+.linkPanel h2{font-size:19px}
+.linkPanel h2 svg{color:var(--pink)}
+#count{font-size:13px;color:#c5d3d9}
+#link{color:#e0e9ed;background:#0f2632;border:1px solid #3d5764;border-radius:10px;resize:vertical;font:13px/20px ui-monospace,Consolas,monospace;min-height:66px;word-break:break-all;scrollbar-color:#65818e transparent}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:17px}
+.actions button,.solid{min-height:44px;padding:9px 12px;border-radius:9px;font-size:15px}
+.solid{background:var(--orange);color:white}
+.solid:hover{background:#b93b17;color:white}
+#open{border:1px solid #8296a1;color:#fff}
+#open:hover{background:#294958}
+.linkPanel .hint{color:#c5d3d9;margin-top:12px;text-align:center}
+.linkPanel .warning{color:#ffbc9b}
+footer{padding:22px 0 30px;color:var(--muted);font-size:13px;flex-wrap:wrap}
+footer .icon{width:16px;height:16px}
+dialog{color:var(--text);max-width:min(460px,92vw);box-shadow:0 20px 70px #0003}
+dialog::backdrop{background:#071d2b88}
+dialog p{margin:10px 0 15px;color:var(--muted)}
+dialog .row{justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+.close{width:30px;height:30px}
+#suggestions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#suggestions button{color:var(--plum);background:var(--tint);padding:5px 9px;overflow-wrap:anywhere;min-width:0}
+#toast:not(:empty){position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--panel);padding:12px 20px;box-shadow:0 4px 20px #0002;border-radius:10px;font-weight:600;width:max-content;max-width:90%;z-index:5}
+@media(min-width:941px) and (min-height:740px){#output{position:sticky;top:15px}}
+@media(min-width:901px) and (max-height:850px){
+  header{padding:12px 0}
+  .hero{padding:17px 0}
+  h1{font-size:41px}
+  .plane{height:74px}
+  .hero p{margin-top:5px;font-size:15px}
+  .layout .panel{padding-block:17px}
+  .layout .letter{padding-top:22px}
+  .bar,.letter .bar{margin-bottom:12px}
+  .field{margin-top:10px}
+  .vars{margin-top:14px;padding-top:13px}
+  #output{gap:14px}
+  #messagePreview{margin-top:12px;font-size:14px;min-height:120px}
+  #link{height:102px}
+  dl{padding-bottom:12px}
+  .actions{margin-top:12px}
+  .linkPanel .hint{margin-top:8px}
+}
+@media(max-width:1050px){
+  .layout{gap:16px}
+  .panel{padding:21px}
+  .letter{padding-top:26px}
+  .plane{width:22%;margin:0}
+  .hero p{font-size:15px}
+}
+@media(max-width:900px){
+  main{max-width:690px}
+  .layout{grid-template-columns:1fr}
+  .hero{padding:24px 0}
+  .plane{width:22%;height:auto}
+  #output{gap:16px}
+  .hero p{max-width:48ch}
+}
+@media(max-width:620px){
+  .brand{gap:6px;font-size:10px;letter-spacing:.08em}
+  .brand i,.brand .collection{display:none}
+  .mark{width:33px;height:33px;font-size:17px;border-radius:9px}
+  .controls{gap:5px}
+  .switch button{width:31px}
+  .switch,.picker{height:38px}
+  #langPicker{padding:0 8px;gap:5px}
+  #langPicker svg:first-child{display:none}
+  #help{width:29px}
+  header{padding:15px 0}
+  .hero{padding:23px 0}
+  .hero p{font-size:15px}
+  h1{font-size:clamp(26px,7.3vw,37px)}
+  .plane{display:none}
+  .panel,dialog{padding:18px 16px;border-radius:14px}
+  .letter{padding-top:23px}
+  h2{font-size:18px;gap:7px}
+  #templates{padding:0 9px}
+  #templates svg:first-child{display:none}
+  .bar{gap:8px}
+  input,textarea,#variables input{font-size:16px}
+  .actions{gap:9px}
+  .actions button{font-size:14px;padding:8px 6px}
+  footer{justify-content:center;text-align:center}
+}
+@media(max-width:370px){
+  .brand .name{display:none}
+  .actions{grid-template-columns:1fr}
+  #templates{font-size:12px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="newPage" viewBox="0 0 24 24"><path d="M5 2h10l4 4v16H5zM9 13h6m-3-3v6"/></symbol>
+  <symbol id="briefcase" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7V4h8v3M2 12q10 4 20 0m-10 1v3"/></symbol>
+  <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 2 2 5-4"/></symbol>
+  <symbol id="reply" viewBox="0 0 24 24"><path d="M9 4 2 11l7 7v-4q8-1 12 6Q21 8 9 8Z"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M3 19V5q0-1 1-1h6l3 3h7v3M3 19l3-9h16l-3 10H4Z"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="system" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-4 0h8"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7.5 7.5 0 0 0 10 10Z"/></symbol>
+  <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6C12.5 12.2 12 13 12 14m0 3h.01"/></symbol>
+  <symbol id="edit" viewBox="0 0 24 24"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M17 4l3 3m-9 5 8.5-9.5a1.4 1.4 0 0 1 2 2L13 15l-4 1Z"/></symbol>
+  <symbol id="sheets" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-12 0v11"/></symbol>
+  <symbol id="braces" viewBox="0 0 24 24"><path d="M9 3H8a3 3 0 0 0-3 3v3a3 3 0 0 1-3 3 3 3 0 0 1 3 3v3a3 3 0 0 0 3 3h1m6 0h1a3 3 0 0 0 3-3v-3a3 3 0 0 1 3-3 3 3 0 0 1-3-3V6a3 3 0 0 0-3-3h-1"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M3 5v6h6m-6 0a9 9 0 1 1 2 7"/></symbol>
+  <symbol id="envelope" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 8 6a2 2 0 0 0 2 0l8-6"/></symbol>
+  <symbol id="chain" viewBox="0 0 24 24"><path d="M10 13.5a5 5 0 0 0 7.5.5l3-3A5.2 5.2 0 0 0 13 3.5L11 5.5m2 13-2 2A5.2 5.2 0 0 1 3.5 13l3-3a5 5 0 0 1 7.5.5"/></symbol>
+  <symbol id="duplicate" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></symbol>
+  <symbol id="external" viewBox="0 0 24 24"><path d="M14 3h7v7m0-7L10 14m0-10H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-5"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6c0 6-5 9-8 11-3-2-8-5-8-11V5Zm-4 10 3 3 5-6"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</defs>
+</svg>
+<main>
+<header>
+  <div class="brand"><span class="mark" aria-hidden="true">Mq</span><span class="name">Maduroq</span><i>/</i><span class="collection">Tiny Tools</span></div>
+  <div class="controls">
+    <button class="picker" id="langPicker" aria-haspopup="menu" aria-controls="lang" aria-expanded="false" data-label="language"><svg class="icon" aria-hidden="true"><use href="#globe"/></svg><span id="langText"></span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></button>
+    <div hidden class="menu" id="lang" role="menu" aria-labelledby="langPicker">
+      <button role="menuitemradio" tabindex="-1" value="auto"><svg class="icon" aria-hidden="true"><use href="#globe"/></svg><span data-i="auto"></span><svg class="icon tick" aria-hidden="true"><use href="#tick"/></svg></button>
+      <button role="menuitemradio" tabindex="-1" value="en" lang="en"><span class="code" aria-hidden="true">EN</span><span>English</span><svg class="icon tick" aria-hidden="true"><use href="#tick"/></svg></button>
+      <button role="menuitemradio" tabindex="-1" value="nl" lang="nl"><span class="code" aria-hidden="true">NL</span><span>Nederlands</span><svg class="icon tick" aria-hidden="true"><use href="#tick"/></svg></button>
+    </div>
+    <div class="switch" role="group" data-label="theme">
+      <button data-theme-choice="auto" data-label="system"><svg class="icon" aria-hidden="true"><use href="#system"/></svg></button>
+      <button data-theme-choice="light" data-label="light"><svg class="icon" aria-hidden="true"><use href="#sun"/></svg></button>
+      <button data-theme-choice="dark" data-label="dark"><svg class="icon" aria-hidden="true"><use href="#moon"/></svg></button>
+    </div>
+    <button id="help" data-label="help"><svg class="icon" aria-hidden="true"><use href="#question"/></svg></button>
+  </div>
+</header>
+<div class="hero">
+  <div><h1><span data-i="title"></span><span>.</span></h1><p data-i="subtitle"></p></div>
+  <svg class="plane" aria-hidden="true" viewBox="0 0 330 108" fill="none">
+    <path d="M7 80c52-23 95 26 132-7 32-29-3-65-25-40-29 34 39 85 116 22" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-dasharray="6 8"/>
+    <g stroke="#15313f" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5">
+      <path d="m209 38 102-27-48 83-13-34Z" fill="#ce4720"/>
+      <path d="m242 57 21 37 2-25 46-58Z" fill="#c89ec4"/>
+      <path d="m209 38 102-27-69 46Z" fill="#ff8758"/>
+      <path d="m252 64 59-53-16 78Z" fill="#ce4720"/>
+      <path d="m252 64 11 30 9-18Z" fill="#15313f"/>
+      <path d="m188 16 2-7m-12 10-6-4m20 11 7-2M311 77l7-1m-9 9 5 4" stroke="currentColor"/>
+    </g>
+    <path d="M59 19q1 10 11 11-10 1-11 11-1-10-11-11 10-1 11-11Z" fill="#c89ec4"/>
+    <circle cx="28" cy="52" r="3" fill="#ce4720"/>
+  </svg>
+</div>
+<div class="layout">
+  <section class="panel" aria-labelledby="editorTitle">
+    <div class="bar">
+      <h2><svg class="icon" aria-hidden="true"><use href="#edit"/></svg><span data-i="editor" id="editorTitle"></span></h2>
+      <button class="picker" id="templates" aria-haspopup="menu" aria-controls="preset" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#sheets"/></svg><span data-i="templates"></span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></button>
+      <div hidden class="menu" id="preset" role="menu" aria-labelledby="templates">
+        <button role="menuitem" tabindex="-1" value="blank"><svg class="icon" aria-hidden="true"><use href="#newPage"/></svg><span data-i="blank"></span></button>
+        <hr>
+        <button role="menuitem" tabindex="-1" value="project"><svg class="icon" aria-hidden="true"><use href="#briefcase"/></svg><span data-i="project"></span></button>
+        <button role="menuitem" tabindex="-1" value="meeting"><svg class="icon" aria-hidden="true"><use href="#calendar"/></svg><span data-i="meeting"></span></button>
+        <button role="menuitem" tabindex="-1" value="follow"><svg class="icon" aria-hidden="true"><use href="#reply"/></svg><span data-i="follow"></span></button>
+        <hr>
+        <button role="menuitem" tabindex="-1" value="load"><svg class="icon" aria-hidden="true"><use href="#folder"/></svg><span data-i="load"></span></button>
+        <button role="menuitem" tabindex="-1" value="save"><svg class="icon" aria-hidden="true"><use href="#download"/></svg><span data-i="save"></span></button>
+      </div>
+      <input hidden type="file" id="file" accept=".json,application/json">
+    </div>
+    <div class="field">
+      <div class="fieldHead">
+        <label for="to" data-i="to"></label>
+        <div class="row"><button class="small" id="toggleCc" aria-expanded="false" aria-controls="ccRow">Cc</button><button class="small" id="toggleBcc" aria-expanded="false" aria-controls="bccRow">Bcc</button></div>
+      </div>
+      <input id="to" type="email" multiple required autocomplete="off" spellcheck="false" data-placeholder="address" aria-describedby="addressError">
+    </div>
+    <div id="ccRow" class="field" hidden><label for="cc">Cc</label><input type="email" multiple id="cc" autocomplete="off" data-placeholder="address" aria-describedby="addressError"></div>
+    <div id="bccRow" class="field" hidden><label for="bcc">Bcc</label><input type="email" multiple id="bcc" autocomplete="off" data-placeholder="address" aria-describedby="bccNote addressError"><p id="bccNote" class="warning" data-i="bccNote"></p></div>
+    <p id="addressError" role="alert" class="warning" hidden></p>
+    <div class="field">
+      <label data-i="subject" for="subject"></label>
+      <input id="subject" autocomplete="off" data-placeholder="subjectHint">
+    </div>
+    <div class="field">
+      <div class="fieldHead">
+        <label for="body" data-i="message"></label>
+        <button id="insert" class="small"><svg class="icon" aria-hidden="true"><use href="#braces"/></svg><span data-i="insert"></span></button>
+      </div>
+      <textarea id="body" rows="7" autocomplete="off" data-placeholder="bodyHint"></textarea>
+    </div>
+    <div class="vars">
+      <div class="bar"><h3><svg class="icon" aria-hidden="true"><use href="#braces"/></svg><span data-i="variables"></span></h3><button class="small" id="reset"><svg class="icon" aria-hidden="true"><use href="#undo"/></svg><span data-i="reset"></span></button></div>
+      <div id="variables"></div>
+      <p class="hint" id="syntax" data-i="syntax"></p>
+    </div>
+  </section>
+  <div id="output">
+    <section class="panel letter" aria-labelledby="previewTitle">
+      <div class="bar"><h2><svg class="icon" aria-hidden="true"><use href="#envelope"/></svg><span id="previewTitle" data-i="preview"></span></h2><span class="live" data-i="live"></span></div>
+      <dl>
+        <dt data-i="to"></dt><dd id="toPreview"></dd>
+        <dt hidden>Cc</dt><dd id="ccPreview" hidden></dd>
+        <dt hidden>Bcc</dt><dd id="bccPreview" hidden></dd>
+        <dt data-i="subject"></dt><dd id="subjectPreview"></dd>
+      </dl>
+      <div id="messagePreview"></div>
+    </section>
+    <section class="panel linkPanel" aria-labelledby="linkTitle">
+      <div class="bar"><h2><svg class="icon" aria-hidden="true"><use href="#chain"/></svg><span id="linkTitle" data-i="link"></span></h2><span id="count"></span></div>
+      <textarea id="link" rows="5" readonly spellcheck="false" aria-labelledby="linkTitle" dir="ltr"></textarea>
+      <p class="warning" id="incomplete" hidden data-i="incomplete"></p>
+      <p class="warning" id="long" hidden data-i="long"></p>
+      <div class="actions">
+        <button class="solid" id="copy"><svg class="icon" aria-hidden="true"><use href="#duplicate"/></svg><span data-i="copy"></span></button>
+        <button id="open"><svg class="icon" aria-hidden="true"><use href="#external"/></svg><span data-i="open"></span></button>
+      </div>
+      <p class="hint" data-i="draft"></p>
+    </section>
+  </div>
+</div>
+<footer><span class="row"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg><span data-i="local"></span></span><span>© 2026 Quiriën Maduro</span></footer>
+</main>
+<dialog id="addVariable" aria-labelledby="varTitle">
+  <div class="bar"><h2><svg class="icon" aria-hidden="true"><use href="#braces"/></svg><span id="varTitle" data-i="insert"></span></h2><button class="close" data-label="close"><svg class="icon" aria-hidden="true"><use href="#x"/></svg></button></div>
+  <p data-i="insertHelp"></p>
+  <label for="key" data-i="key"></label><input id="key" type="text" autocomplete="off" data-placeholder="example">
+  <div id="suggestions"></div>
+  <p class="warning" id="keyError" data-i="keyError" hidden></p>
+  <div class="row"><button id="confirmInsert" class="solid" data-i="insert"></button></div>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="bar"><h2 id="guideTitle" data-i="help"></h2><button class="close" data-label="close"><svg class="icon" aria-hidden="true"><use href="#x"/></svg></button></div>
+  <h3 data-i="editor"></h3><p data-i="helpCompose"></p>
+  <h3 data-i="templates"></h3><p data-i="helpFile"></p>
+  <h3 data-i="link"></h3><p data-i="helpLink"></p>
+  <p data-i="storage"></p>
+</dialog>
+<div id="toast" role="status"></div>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const strings = {
+  en: {
+    title:'Mailto Link Generator', subtitle:'Build reusable email templates and turn them into ready-to-share links.',
+    language:'Language', auto:'Browser language', theme:'Theme', system:'System theme', light:'Light mode', dark:'Dark mode',
+    editor:'Email template', templates:'Templates', blank:'Blank template', project:'Project update', meeting:'Meeting request', follow:'Follow-up',
+    load:'Open template file…', save:'Save template file…', to:'To', subject:'Subject', message:'Message', address:'name@example.com',
+    subjectHint:'Add a subject', bodyHint:'Write your message here…', insert:'Insert variable', variables:'Variables', reset:'Clear values',
+    syntax:'Use {{NAME}} in the subject or message to create a variable.',
+    preview:'Email preview', live:'Live', link:'Mailto link', count:'characters', copy:'Copy link', open:'Open email',
+    draft:'Opens a draft in your email app. You decide when to send it.',
+    local:'Works offline. Only language and theme preferences are remembered.',
+    invalid:'Enter valid email addresses, separated by commas.', required:'Enter a recipient’s email address.',
+    bccNote:'Anyone with the link can see Bcc addresses.',
+    incomplete:'Unfilled variables will appear as {{placeholders}} in the email.',
+    long:'This link exceeds 2,000 characters. Some email apps may cut it short.',
+    copied:'Link copied', fallback:'Link selected. Use your device’s Copy command.',
+    close:'Close', help:'How it works', key:'Variable name', example:'e.g. CUSTOMER',
+    insertHelp:'Choose an existing variable or name a new one. It appears at the cursor in the subject or message.',
+    keyError:'Use letters, numbers, spaces, underscores or hyphens.',
+    replace:'Replace the current template, addresses and values?',
+    saveNote:'Save the subject and message as a JSON file? Addresses and variable values are excluded. Check for personal details typed directly into the text.',
+    fileError:'Choose a valid template JSON file with a subject and message.',
+    helpCompose:'Separate recipients with commas. Type {{NAME}} wherever you need a name, then fill it in once under Variables. Reuse the same spelling and capitalisation for every occurrence.',
+    helpFile:'Choose Templates to start blank, try an example, or save and reopen a JSON file. The file keeps the subject and message with their placeholders. It excludes recipient fields and variable values.',
+    helpLink:'Copy the link into a website or document, or open a draft in your configured email app. Anyone with the link can read the entire email, including Bcc addresses.',
+    storage:'Only language and theme preferences are remembered in this browser. Save your template before closing this tab.'
+  },
+  nl: {
+    title:'Mailto-linkgenerator', subtitle:'Maak herbruikbare e-mailsjablonen en deel ze met één link.',
+    language:'Taal', auto:'Browsertaal', theme:'Thema', system:'Systeemthema', light:'Lichte modus', dark:'Donkere modus',
+    editor:'E-mailsjabloon', templates:'Sjablonen', blank:'Leeg sjabloon', project:'Projectupdate', meeting:'Afspraak plannen', follow:'Vervolgbericht',
+    load:'Sjabloon openen…', save:'Sjabloon opslaan…', to:'Aan', subject:'Onderwerp', message:'Bericht', address:'naam@voorbeeld.nl',
+    subjectHint:'Voeg een onderwerp toe', bodyHint:'Schrijf hier je bericht…', insert:'Variabele invoegen', variables:'Variabelen', reset:'Waarden wissen',
+    syntax:'Typ {{NAAM}} in het onderwerp of bericht om een variabele te maken.',
+    preview:'E-mailvoorbeeld', live:'Live', link:'Mailto-link', count:'tekens', copy:'Link kopiëren', open:'E-mail openen',
+    draft:'Je e-mailprogramma opent een concept. Je kiest zelf wanneer je het verstuurt.',
+    local:'Werkt offline. Alleen je taal en thema worden onthouden.',
+    invalid:'Vul geldige e-mailadressen in, gescheiden door komma’s.', required:'Vul het e-mailadres van de ontvanger in.',
+    bccNote:'Iedereen met de link kan de Bcc-adressen zien.',
+    incomplete:'Lege variabelen blijven als {{variabelen}} in de e-mail staan.',
+    long:'Deze link is langer dan 2.000 tekens. Sommige e-mailprogramma’s korten de tekst mogelijk in.',
+    copied:'Link gekopieerd', fallback:'Link geselecteerd. Kies Kopiëren op je apparaat.',
+    close:'Sluiten', help:'Zo werkt het', key:'Naam van de variabele', example:'Bijv. KLANT',
+    insertHelp:'Kies een bestaande variabele of geef een nieuwe een naam. De variabele komt op de plek van de cursor in het onderwerp of bericht.',
+    keyError:'Gebruik letters, cijfers, spaties, underscores of koppeltekens.',
+    replace:'Het huidige sjabloon, de adressen en de waarden vervangen?',
+    saveNote:'Onderwerp en bericht opslaan als JSON-bestand? Adresvelden en variabele waarden worden overgeslagen. Controleer of de tekst zelf persoonsgegevens bevat.',
+    fileError:'Kies een geldig JSON-sjabloon met een onderwerp en bericht.',
+    helpCompose:'Scheid ontvangers met komma’s. Typ {{NAAM}} waar je een naam wilt gebruiken en vul die één keer in bij Variabelen. Gebruik overal dezelfde spelling en hoofdletters.',
+    helpFile:'Kies Sjablonen om leeg te beginnen, een voorbeeld te proberen of een JSON-bestand op te slaan en te openen. Het bestand bevat het onderwerp en bericht met de variabelen. Adresvelden en ingevulde waarden worden weggelaten.',
+    helpLink:'Kopieer de link naar een website of document of open een concept in je e-mailprogramma. Iedereen met de link kan de hele e-mail lezen, inclusief de Bcc-adressen.',
+    storage:'De browser onthoudt alleen je taal en thema. Sla je sjabloon op voordat je dit tabblad sluit.'
+  }
+};
+const locale = () => language === 'auto' ? (navigator.language.startsWith('nl') ? 'nl' : 'en') : language;
+const t = key => strings[locale()][key];
+function remember(key, value) {
+  try { localStorage.setItem('ml-' + key, value); } catch {}
+}
+function translate() {
+  document.documentElement.lang = locale();
+  document.title = t('title') + ' · Maduroq Tiny Tools';
+  for (const item of $('lang').querySelectorAll('button')) {
+    item.setAttribute('aria-checked', String(item.value === language));
+  }
+  $('langText').textContent = locale().toUpperCase();
+  document.querySelectorAll('[data-i]').forEach(el => el.textContent = t(el.dataset.i));
+  document.querySelectorAll('[data-label]').forEach(el => {
+    el.title = t(el.dataset.label);
+    el.setAttribute('aria-label', el.title);
+  });
+  $('langPicker').setAttribute('aria-label', t('language') + ' · ' + $('langText').textContent);
+  document.querySelectorAll('[data-placeholder]').forEach(el => el.placeholder = t(el.dataset.placeholder));
+  document.querySelectorAll('[data-theme-choice]').forEach(el => {
+    el.setAttribute('aria-pressed', String(theme === el.dataset.themeChoice));
+  });
+}
+const samples = {
+  en: {
+    project: ['Project update for {{PROJECT}}', 'Hi {{NAME}},\n\nThe first draft of {{PROJECT}} is ready.\nCould you share your feedback by {{DATE}}?\n\nBest,\nQuiriën', {NAME:'Alex', PROJECT:'Website redesign', DATE:'Friday'}],
+    meeting: ['Can we talk about {{TOPIC}}?', 'Hi {{NAME}},\n\nDo you have 20 minutes on {{DAY}} to discuss {{TOPIC}}?\n\nBest,\nQuiriën', {NAME:'Alex', TOPIC:'our workshop', DAY:'Tuesday'}],
+    follow: ['Next steps for {{PROJECT}}', 'Hi {{NAME}},\n\nThanks for your time today. As agreed, I’ll send the next steps for {{PROJECT}} by {{DATE}}.\n\nBest,\nQuiriën', {NAME:'Alex', PROJECT:'the launch', DATE:'Wednesday'}]
+  },
+  nl: {
+    project: ['Projectupdate voor {{PROJECT}}', 'Hoi {{NAAM}},\n\nDe eerste versie van {{PROJECT}} is klaar.\nKun je uiterlijk {{DATUM}} je feedback delen?\n\nGroet,\nQuiriën', {NAAM:'Alex', PROJECT:'de nieuwe website', DATUM:'vrijdag'}],
+    meeting: ['Even overleggen over {{ONDERWERP}}?', 'Hoi {{NAAM}},\n\nHeb je {{DAG}} 20 minuten om {{ONDERWERP}} te bespreken?\n\nGroet,\nQuiriën', {NAAM:'Alex', ONDERWERP:'onze workshop', DAG:'dinsdag'}],
+    follow: ['Volgende stappen voor {{PROJECT}}', 'Hoi {{NAAM}},\n\nBedankt voor je tijd vandaag. Zoals afgesproken stuur ik je uiterlijk {{DATUM}} de volgende stappen voor {{PROJECT}}.\n\nGroet,\nQuiriën', {NAAM:'Alex', PROJECT:'de lancering', DATUM:'woensdag'}]
+  }
+};
+const addresses = ['to', 'cc', 'bcc'];
+const values = new Map();
+const token = /\{\{([\p{L}\p{M}\p{N}_ -]+)\}\}/gu;
+let current = [], activeSample = '', changed = false, target = $('body'), timer;
+function notify(text) {
+  clearTimeout(timer);
+  $('toast').textContent = text;
+  timer = setTimeout(() => $('toast').textContent = '', 3500);
+}
+function updateVariables() {
+  const template = $('subject').value + '\n' + $('body').value;
+  const keys = [...new Set(Array.from(template.matchAll(token), match => match[1].trim()).filter(Boolean))];
+  $('syntax').hidden = keys.length > 0;
+  $('reset').hidden = !keys.length;
+  if (keys.length === current.length && keys.every((key, i) => key === current[i])) return;
+  current = keys;
+  $('variables').replaceChildren();
+  for (const key of current) {
+    const label = document.createElement('label');
+    label.textContent = '{{' + key + '}}';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.autocomplete = 'off';
+    input.placeholder = key;
+    input.value = values.get(key) || '';
+    input.addEventListener('input', () => {
+      values.set(key, input.value);
+      edit();
+    });
+    label.append(input);
+    $('variables').append(label);
+  }
+}
+// Render each substitution as text and expand it only once, even if a value contains braces.
+function preview(text, host) {
+  host.replaceChildren();
+  let end = 0;
+  for (const match of text.matchAll(token)) {
+    const key = match[1].trim();
+    if (!key) continue;
+    const value = values.get(key);
+    const mark = document.createElement('mark');
+    mark.textContent = value?.trim() ? value : match[0];
+    mark.classList.toggle('missing', !value?.trim());
+    host.append(text.slice(end, match.index), mark);
+    end = match.index + match[0].length;
+  }
+  host.append(text.slice(end));
+  const result = host.textContent;
+  if (!result) host.textContent = '—';
+  return result;
+}
+function encode(text) {
+  // Replace unpaired UTF-16 surrogates from pasted content before URI encoding.
+  return encodeURIComponent(text.replace(/[\uD800-\uDFFF]/gu, '\uFFFD'))
+    .replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+}
+function recipients(id) {
+  return $(id).value.split(',').map(s => encode(s.trim()).replace(/%40/g, '@')).join(',');
+}
+function render() {
+  updateVariables();
+  for (const id of addresses) {
+    const field = $(id), line = $(id + 'Preview');
+    line.textContent = field.value || '—';
+    line.hidden = line.previousElementSibling.hidden = id !== 'to' && !field.value;
+  }
+  const subject = preview($('subject').value, $('subjectPreview'));
+  const message = preview($('body').value, $('messagePreview'));
+  const parts = [];
+  if ($('cc').value) parts.push('cc=' + recipients('cc'));
+  if ($('bcc').value) parts.push('bcc=' + recipients('bcc'));
+  if (subject) parts.push('subject=' + encode(subject));
+  if (message) parts.push('body=' + encode(message.replace(/\r?\n/g, '\r\n')));
+  const url = 'mailto:' + recipients('to') + (parts.length ? '?' + parts.join('&') : '');
+  $('link').value = url;
+  $('count').textContent = url.length.toLocaleString(locale()) + ' ' + t('count');
+  $('long').hidden = url.length <= 2000;
+  $('incomplete').hidden = !current.some(key => !values.get(key)?.trim());
+}
+function clearErrors() {
+  $('addressError').hidden = true;
+  addresses.forEach(id => $(id).removeAttribute('aria-invalid'));
+  $('toast').textContent = '';
+}
+function edit() {
+  changed = true;
+  clearErrors();
+  render();
+}
+function showAddress(id, visible) {
+  $(id + 'Row').hidden = !visible;
+  $(id === 'cc' ? 'toggleCc' : 'toggleBcc').setAttribute('aria-expanded', String(visible));
+}
+for (const id of ['cc', 'bcc']) {
+  $(id === 'cc' ? 'toggleCc' : 'toggleBcc').onclick = () => {
+    const show = $(id + 'Row').hidden || !!$(id).value;
+    showAddress(id, show);
+    if (show) $(id).focus();
+  };
+}
+function valid() {
+  clearErrors();
+  for (const id of addresses) {
+    const field = $(id);
+    if (field.checkValidity()) continue;
+    $('addressError').textContent = t(!field.value ? 'required' : 'invalid');
+    $('addressError').hidden = false;
+    field.setAttribute('aria-invalid', 'true');
+    field.focus();
+    return false;
+  }
+  return true;
+}
+for (const id of [...addresses, 'subject', 'body']) $(id).addEventListener('input', edit);
+for (const id of ['subject', 'body']) $(id).onfocus = () => target = $(id);
+$('reset').onclick = () => {
+  values.clear();
+  current = [];
+  edit();
+};
+$('copy').onclick = async () => {
+  if (!valid()) return;
+  const url = $('link').value;
+  try {
+    await navigator.clipboard.writeText(url);
+    notify(t('copied'));
+  } catch {
+    if (url !== $('link').value) return;
+    $('link').focus();
+    $('link').select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    notify(t(copied ? 'copied' : 'fallback'));
+  }
+};
+$('open').onclick = () => {
+  if (valid()) window.location.href = $('link').value;
+};
+
+function loadTemplate(name, data) {
+  const sample = samples[locale()][name];
+  const [subject, body, defaults] = sample || [data?.subject || '', data?.body || '', {}];
+  activeSample = sample ? name : '';
+  changed = !!data;
+  $('to').value = sample ? 'alex@example.com' : '';
+  for (const id of ['cc','bcc']) {
+    $(id).value = '';
+    showAddress(id, false);
+  }
+  $('subject').value = subject;
+  $('body').value = body;
+  target = $('body');
+  current = [];
+  $('variables').replaceChildren();
+  values.clear();
+  for (const [key, value] of Object.entries(defaults)) values.set(key, value);
+  clearErrors();
+  render();
+}
+function saveTemplate() {
+  if (!confirm(t('saveNote'))) return;
+  const data = JSON.stringify({subject:$('subject').value, body:$('body').value}, null, 2);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], {type:'application/json'}));
+  a.download = 'mailto-template.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+function chooseTemplate(choice) {
+  if (choice === 'save') return saveTemplate();
+  if (choice === 'load') return $('file').click();
+  if (!changed || confirm(t('replace'))) loadTemplate(choice);
+}
+$('file').onchange = async () => {
+  const file = $('file').files[0];
+  if (!file) return;
+  $('file').value = '';
+  try {
+    const data = JSON.parse(await file.text());
+    if (typeof data?.subject !== 'string' || typeof data?.body !== 'string' || /[\r\n]/.test(data.subject)) throw Error();
+    if (!changed || confirm(t('replace'))) loadTemplate('', data);
+  } catch { notify(t('fileError')); }
+};
+function insertVariable(key) {
+  key = key.trim();
+  if (!key || !/^[\p{L}\p{M}\p{N}_ -]+$/u.test(key)) {
+    $('keyError').hidden = false;
+    $('key').focus();
+    return;
+  }
+  $('addVariable').close();
+  target.setRangeText('{{' + key + '}}', target.selectionStart, target.selectionEnd, 'end');
+  target.focus();
+  edit();
+}
+$('insert').onclick = () => {
+  $('suggestions').replaceChildren();
+  for (const key of current) {
+    const button = document.createElement('button');
+    button.textContent = '{{' + key + '}}';
+    button.onclick = () => insertVariable(key);
+    $('suggestions').append(button);
+  }
+  $('key').value = '';
+  $('keyError').hidden = true;
+  $('addVariable').showModal();
+  $('key').focus();
+};
+$('confirmInsert').onclick = () => insertVariable($('key').value);
+$('key').onkeydown = event => {
+  if (event.key === 'Enter' && !event.isComposing) insertVariable($('key').value);
+};
+$('help').onclick = () => $('guide').showModal();
+document.querySelectorAll('.close').forEach(button => button.onclick = () => button.closest('dialog').close());
+document.querySelectorAll('[data-theme-choice]').forEach(button => {
+  button.onclick = () => {
+    theme = button.dataset.themeChoice;
+    remember('theme', theme);
+    setTheme();
+    translate();
+  };
+});
+function switchLanguage() {
+  translate();
+  clearErrors();
+  if (!changed && activeSample) loadTemplate(activeSample);
+  else render();
+}
+function chooseLanguage(choice) {
+  language = choice;
+  remember('lang', language);
+  switchLanguage();
+}
+
+// Keep the menu attached to its trigger, flipping above it if space is tight.
+let openMenu;
+function positionMenu() {
+  if (!openMenu) return;
+  const {trigger, menu} = openMenu;
+  const rect = trigger.getBoundingClientRect();
+  const gap = 8, margin = 10;
+  const below = innerHeight - rect.bottom - gap - margin;
+  const above = rect.top - gap - margin;
+  const up = below < menu.scrollHeight + 2 && above > below;
+  menu.style.maxHeight = (up ? above : below) + 'px';
+  const left = Math.min(rect.right, document.documentElement.clientWidth - margin) - menu.offsetWidth;
+  menu.style.left = Math.max(margin, left) + 'px';
+  menu.style.top = (up ? rect.top - gap - menu.offsetHeight : rect.bottom + gap) + 'px';
+}
+function closeMenu(restoreFocus = false) {
+  if (!openMenu) return;
+  const {trigger, menu} = openMenu;
+  openMenu = null;
+  menu.hidden = true;
+  trigger.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) trigger.focus({preventScroll:true});
+}
+function setupMenu(trigger, choose) {
+  const menu = $(trigger.getAttribute('aria-controls'));
+  const items = [...menu.querySelectorAll('button')];
+  function show(item) {
+    closeMenu();
+    openMenu = {trigger, menu};
+    trigger.setAttribute('aria-expanded', 'true');
+    menu.hidden = false;
+    positionMenu();
+    item.focus();
+  }
+  trigger.onclick = () => {
+    if (!menu.hidden) return closeMenu(true);
+    show(menu.querySelector('[aria-checked=true]') || items[0]);
+  };
+  trigger.onkeydown = event => {
+    if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    event.preventDefault();
+    show(event.key === 'ArrowDown' ? items[0] : items.at(-1));
+  };
+  for (const item of items) {
+    item.onclick = () => {
+      closeMenu(true);
+      choose(item.value);
+    };
+  }
+  menu.onkeydown = event => {
+    const index = items.indexOf(document.activeElement);
+    const key = event.key;
+    if (key === 'Escape' || key === 'Tab') {
+      if (key === 'Escape') event.preventDefault();
+      closeMenu(true);
+      return;
+    }
+    let next;
+    if (key === 'Home') next = items[0];
+    else if (key === 'End') next = items.at(-1);
+    else if (key === 'ArrowUp') next = items.at(index - 1);
+    else if (key === 'ArrowDown') next = items[(index + 1) % items.length];
+    else if (key.length === 1 && key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const ordered = items.slice(index + 1).concat(items.slice(0, index + 1));
+      next = ordered.find(item => item.querySelector('span:last-of-type').textContent.toLowerCase().startsWith(key.toLowerCase()));
+    }
+    if (next) {
+      event.preventDefault();
+      next.focus();
+    }
+  };
+}
+for (const type of ['pointerdown', 'focusin']) {
+  document.addEventListener(type, event => {
+    if (openMenu && !openMenu.menu.contains(event.target) && !openMenu.trigger.contains(event.target)) closeMenu();
+  });
+}
+window.addEventListener('resize', positionMenu);
+window.addEventListener('scroll', () => closeMenu());
+setupMenu($('langPicker'), chooseLanguage);
+setupMenu($('templates'), chooseTemplate);
+window.addEventListener('languagechange', () => { if (language === 'auto') switchLanguage(); });
+translate();
+loadTemplate('project');
+})();
+</script>
+</body>
+</html>
