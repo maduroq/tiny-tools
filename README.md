@@ -11,6 +11,7 @@ A growing collection of focused utilities by Quiriën Maduro. Each tool has its 
 | Flash Speed Reader | Read pasted text or Markdown and text files one word at a time, at an adjustable pace. | Reading | [Instructions and source](tools/flash-speed-reader/) |
 | Private Image Resizer | Resize and compress images locally, with JPG, WebP, and PNG output. | Images | [Instructions and source](tools/private-image-resizer/) |
 | PDF to PNG | Convert a PDF page to a PNG or save all pages in a ZIP offline. | Images | [Instructions and source](tools/pdf-to-png/) |
+| Tiny Flow | Create animated flowcharts and infographics and export them as PNG, animated SVG, or video. | Utility & Productivity | [Instructions and source](tools/tiny-flow/) |
 | Outlook AQS · Offline Cheatsheet | Browse, filter, and build Outlook search queries. | Microsoft 365 | [Instructions and source](tools/outlook-aqs-cheatsheet/) |
 | Post Polish | Format posts for LinkedIn and Viva Engage, then copy them ready to paste. | Writing | [Instructions and source](tools/post-polish/) |
 | URL Polish | Encode, decode, format links, and build text-highlight URLs. | Utilities | [Instructions and source](tools/url-polish/) |
@@ -51,6 +52,7 @@ HTML Preview is a third-party service and requires internet access to load the t
 
 - [Open Private Image Resizer](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/private-image-resizer/index.html)
 - [Open PDF to PNG](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/pdf-to-png/index.html)
+- [Open Tiny Flow](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/tiny-flow/index.html)
 - [Open Outlook AQS · Offline Cheatsheet](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/outlook-aqs-cheatsheet/index.html)
 - [Open Post Polish](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/post-polish/index.html)
 - [Open URL Polish](https://htmlpreview.github.io/?https://github.com/maduroq/tiny-tools/blob/main/tools/url-polish/index.html)
@@ -61,7 +63,7 @@ Download this repository using **Code → Download ZIP**, extract it, and open t
 
 ## Collection status
 
-This public collection contains twelve tools. Additional tools will be added after review.
+This public collection contains thirteen tools. Additional tools will be added after review.
 
 ## License
 
